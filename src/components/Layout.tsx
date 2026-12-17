@@ -1,6 +1,21 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { LogOut, Menu, Moon, Sun, UserRound, X } from 'lucide-react'
+import {
+  BookOpen,
+  ClipboardCheck,
+  Gauge,
+  History,
+  Inbox,
+  LogOut,
+  Menu,
+  MessagesSquare,
+  Moon,
+  ShieldCheck,
+  Sun,
+  Timer,
+  UserRound,
+  X,
+} from 'lucide-react'
 import { LANGS, useI18n } from '../i18n'
 import { useTheme } from '../context/theme'
 import { useAuth } from '../context/auth'
@@ -10,18 +25,20 @@ import { Logo } from './Logo'
 
 export const ROBOT_GAME_URL = 'https://aminowm.github.io/Zhezguys.LQR/'
 
-function LangSwitch() {
+function LangSwitch({ onBand = true }: { onBand?: boolean }) {
   const { lang, setLang } = useI18n()
   const label = { kk: 'KZ', ru: 'RU', en: 'EN' } as const
   return (
-    <div className="flex rounded-md border border-white/30 p-0.5" role="group" aria-label="Language">
+    <div className={`flex rounded-md border p-0.5 ${onBand ? 'border-white/30' : 'border-line'}`} role="group" aria-label="Language">
       {LANGS.map((l) => (
         <button
           key={l}
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
           className={`min-w-9 rounded-[5px] px-2 py-1 text-xs font-bold transition-colors ${
-            lang === l ? 'bg-white text-royal' : 'text-white/80 hover:text-white'
+            lang === l
+              ? onBand ? 'bg-white text-royal' : 'bg-royal text-white dark:bg-l3 dark:text-ink'
+              : onBand ? 'text-white/80 hover:text-white' : 'text-muted hover:text-fg'
           }`}
         >
           {label[l]}
@@ -31,14 +48,14 @@ function LangSwitch() {
   )
 }
 
-function ThemeToggle() {
+function ThemeToggle({ onBand = true }: { onBand?: boolean }) {
   const { theme, toggle } = useTheme()
   const { t } = useI18n()
   const label = theme === 'dark' ? t.nav.themeLight : t.nav.themeDark
   return (
     <button
       onClick={toggle}
-      className="grid size-9 place-items-center rounded-md text-white/85 hover:bg-white/10 hover:text-white"
+      className={`grid size-9 place-items-center rounded-md ${onBand ? 'text-white/85 hover:bg-white/10 hover:text-white' : 'border border-line text-muted hover:text-fg'}`}
       aria-label={label}
       title={label}
     >
@@ -47,16 +64,11 @@ function ThemeToggle() {
   )
 }
 
-function Header() {
-  const { t } = useI18n()
+/** Number of access requests waiting for this team's answer. */
+function usePendingRequests() {
   const { profile } = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
-  const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(0)
-  useEffect(() => setOpen(false), [location.pathname])
-
-  // Number of access requests waiting for this team's answer
   useEffect(() => {
     if (!profile) return setPending(0)
     let alive = true
@@ -73,128 +85,188 @@ function Header() {
       window.removeEventListener(REQUESTS_CHANGED, refresh)
     }
   }, [profile, location.pathname])
+  return pending
+}
 
-  const links: { to: string; label: string; badge?: number }[] = [
-    { to: '/evaluate', label: t.nav.evaluate },
+interface NavItem {
+  to: string
+  label: string
+  icon: ComponentType<{ size?: number; className?: string }>
+  badge?: number
+  external?: boolean
+}
+
+/** The grouped navigation, used both in the desktop sidebar and in the phone drawer. */
+function SideNav({ inDrawer = false }: { inDrawer?: boolean }) {
+  const { t } = useI18n()
+  const { profile } = useAuth()
+  const navigate = useNavigate()
+  const pending = usePendingRequests()
+
+  const groups: { label: string; items: NavItem[] }[] = [
+    {
+      label: t.nav.groupProject,
+      items: [
+        { to: '/evaluate', label: t.nav.evaluate, icon: ClipboardCheck },
+        ...(profile ? [{ to: '/my', label: t.nav.my, icon: History }] : []),
+      ],
+    },
     ...(profile
-      ? [
-          { to: '/library', label: t.library.nav },
-          { to: '/forum', label: t.forum.nav },
-          { to: '/requests', label: t.library.requestsNav, badge: pending },
-          { to: '/my', label: t.nav.my },
-        ]
+      ? [{
+          label: t.nav.groupCommunity,
+          items: [
+            { to: '/library', label: t.library.nav, icon: BookOpen },
+            { to: '/forum', label: t.forum.nav, icon: MessagesSquare },
+            { to: '/requests', label: t.library.requestsNav, icon: Inbox, badge: pending },
+          ],
+        }]
       : []),
-    { to: '/judge', label: t.nav.judge },
+    {
+      label: t.nav.groupJudging,
+      items: [
+        { to: '/judge', label: t.nav.judge, icon: Timer },
+        { to: ROBOT_GAME_URL, label: t.nav.robotGame, icon: Gauge, external: true },
+      ],
+    },
     // Only accounts with is_admin = true see this; the data behind it is also locked by the database.
-    ...(profile?.is_admin ? [{ to: '/admin', label: t.nav.admin }] : []),
+    ...(profile?.is_admin ? [{ label: t.nav.groupAdmin, items: [{ to: '/admin', label: t.nav.admin, icon: ShieldCheck }] }] : []),
   ]
 
-  const Badge = ({ n }: { n?: number }) =>
-    n ? <span className="num ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[12px] font-bold leading-5 text-white">{n}</span> : null
+  const itemCls = (active: boolean) =>
+    `flex items-center gap-3 rounded-md px-3 py-2 text-[15px] transition-colors ${
+      active
+        ? 'bg-l2/45 font-semibold text-royal dark:bg-l3/15 dark:text-white'
+        : 'text-fg/80 hover:bg-surface hover:text-fg'
+    }`
 
   const signOut = async () => {
     await backend.signOut()
     navigate('/')
   }
 
-  const linkCls = ({ isActive }: { isActive: boolean }) =>
-    `relative py-3 text-[15px] font-medium transition-colors ${
-      isActive ? 'text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-white' : 'text-white/75 hover:text-white'
-    }`
+  return (
+    <div className="flex h-full flex-col">
+      <nav className="flex-1 space-y-6 px-3 py-5" aria-label={t.nav.menu}>
+        {groups.map((g) => (
+          <div key={g.label}>
+            <p className="mb-1.5 px-3 text-[12px] font-semibold text-muted">{g.label}</p>
+            <ul className="space-y-0.5">
+              {g.items.map((it) => (
+                <li key={it.to}>
+                  {it.external ? (
+                    <a href={it.to} target="_blank" rel="noopener" className={itemCls(false)}>
+                      <it.icon size={18} className="shrink-0 opacity-80" />
+                      <span className="flex-1">{it.label}</span>
+                    </a>
+                  ) : (
+                    <NavLink to={it.to} className={({ isActive }) => itemCls(isActive)}>
+                      <it.icon size={18} className="shrink-0 opacity-80" />
+                      <span className="flex-1">{it.label}</span>
+                      {!!it.badge && (
+                        <span className="num grid min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[12px] font-bold leading-5 text-white">{it.badge}</span>
+                      )}
+                    </NavLink>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
 
+      <div className="border-t border-line px-3 py-4">
+        {inDrawer && (
+          <div className="mb-4 flex items-center gap-2 px-3">
+            <LangSwitch onBand={false} />
+            <ThemeToggle onBand={false} />
+          </div>
+        )}
+        {profile ? (
+          <div className="flex items-center gap-1">
+            <NavLink to="/profile" className={({ isActive }) => `${itemCls(isActive)} min-w-0 flex-1`}>
+              <UserRound size={18} className="shrink-0 opacity-80" />
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{profile.team_name || profile.email}</span>
+                <span className="block truncate text-[12px] font-normal text-muted">{profile.email}</span>
+              </span>
+            </NavLink>
+            <button onClick={signOut} className="grid size-10 shrink-0 place-items-center rounded-md text-muted hover:bg-surface hover:text-signal" title={t.nav.signOut} aria-label={t.nav.signOut}>
+              <LogOut size={18} />
+            </button>
+          </div>
+        ) : (
+          <Link to="/auth" className="btn-primary w-full">{t.nav.signIn}</Link>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function TopBar({ onMenu }: { onMenu: () => void }) {
+  const { t } = useI18n()
   return (
     <header className="no-print bg-band text-white">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-3 sm:px-6">
+      <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
+        <button className="-ml-1 grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/10 lg:hidden" onClick={onMenu} aria-label={t.nav.menu}>
+          <Menu size={22} />
+        </button>
         <Link to="/" className="flex min-w-0 items-center gap-3">
-          <Logo size={52} className="ring-1 ring-white/25" />
+          <Logo size={48} className="ring-1 ring-white/25" />
           <span className="min-w-0">
-            <span className="display block text-[20px] leading-[1.05] sm:text-[26px]">{t.app.title}</span>
-            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold leading-none">
+            <span className="display block text-[19px] leading-[1.05] sm:text-[24px]">{t.app.title}</span>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold leading-none sm:text-[12px]">
               <span className="rounded-sm bg-glow px-1.5 py-1 text-ink">{t.app.season}</span>
-              <span className="rounded-sm border border-white/40 px-1.5 py-[3px] text-white/90">{t.app.by}</span>
+              <span className="hidden rounded-sm border border-white/40 px-1.5 py-[3px] text-white/90 sm:inline">{t.app.by}</span>
             </span>
           </span>
         </Link>
-        <div className="ml-auto hidden items-center gap-2 md:flex">
+        <div className="ml-auto hidden items-center gap-2 sm:flex">
           <LangSwitch />
           <ThemeToggle />
         </div>
-        <button
-          className="ml-auto grid size-10 place-items-center rounded-md hover:bg-white/10 md:hidden"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-label={t.nav.menu}
-        >
-          {open ? <X size={22} /> : <Menu size={22} />}
-        </button>
       </div>
-
-      {/* Desktop navigation */}
-      <nav className="mx-auto mt-2 hidden max-w-6xl items-center gap-5 px-6 md:flex">
-        {links.map((l) => (
-          <NavLink key={l.to} to={l.to} className={linkCls}>
-            {l.label}
-            <Badge n={l.badge} />
-          </NavLink>
-        ))}
-        <a href={ROBOT_GAME_URL} target="_blank" rel="noopener" className="py-3 text-[15px] font-medium text-white/75 hover:text-white">
-          {t.nav.robotGame}
-        </a>
-        <div className="ml-auto flex items-center gap-1">
-          {profile ? (
-            <>
-              <NavLink to="/profile" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-white/85 hover:bg-white/10">
-                <UserRound size={16} />
-                <span className="max-w-40 truncate">{profile.team_name || profile.email}</span>
-              </NavLink>
-              <button onClick={signOut} className="grid size-9 place-items-center rounded-md text-white/75 hover:bg-white/10 hover:text-white" title={t.nav.signOut} aria-label={t.nav.signOut}>
-                <LogOut size={17} />
-              </button>
-            </>
-          ) : (
-            <NavLink to="/auth" className="rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-royal hover:bg-white/90">
-              {t.nav.signIn}
-            </NavLink>
-          )}
-        </div>
-      </nav>
-
-      {/* Mobile navigation */}
-      {open && (
-        <nav className="border-t border-white/15 px-4 pb-4 md:hidden">
-          <div className="flex flex-col">
-            {links.map((l) => (
-              <NavLink key={l.to} to={l.to} className={({ isActive }) => `border-b border-white/10 py-3 text-base ${isActive ? 'font-semibold text-white' : 'text-white/80'}`}>
-                {l.label}
-                <Badge n={l.badge} />
-              </NavLink>
-            ))}
-            <a href={ROBOT_GAME_URL} target="_blank" rel="noopener" className="border-b border-white/10 py-3 text-base text-white/80">
-              {t.nav.robotGame}
-            </a>
-            {profile ? (
-              <>
-                <NavLink to="/profile" className="border-b border-white/10 py-3 text-base text-white/80">
-                  {t.nav.profile}: {profile.team_name || profile.email}
-                </NavLink>
-                <button onClick={signOut} className="py-3 text-left text-base text-white/80">
-                  {t.nav.signOut}
-                </button>
-              </>
-            ) : (
-              <NavLink to="/auth" className="py-3 text-base font-semibold text-white">
-                {t.nav.signIn}
-              </NavLink>
-            )}
-          </div>
-          <div className="mt-3 flex items-center gap-2">
-            <LangSwitch />
-            <ThemeToggle />
-          </div>
-        </nav>
-      )}
-      <div className="h-2 md:h-0" />
     </header>
+  )
+}
+
+function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n()
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow
+    }
+  }, [open, onClose])
+
+  return (
+    <div className={`no-print fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+      <button
+        tabIndex={open ? 0 : -1}
+        aria-label={t.nav.close}
+        onClick={onClose}
+        className={`absolute inset-0 bg-ink/50 transition-opacity duration-200 ${open ? 'opacity-100' : 'opacity-0'}`}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.nav.menu}
+        className={`absolute inset-y-0 left-0 flex w-[84%] max-w-[300px] flex-col overflow-y-auto bg-bg shadow-xl transition-transform duration-200 ease-out ${open ? 'translate-x-0' : '-translate-x-full'}`}
+      >
+        <div className="flex items-center gap-3 border-b border-line px-4 py-3">
+          <Logo size={36} />
+          <span className="display flex-1 text-[18px]">ZHEZGUYS</span>
+          <button onClick={onClose} className="grid size-10 place-items-center rounded-md hover:bg-surface" aria-label={t.nav.close}>
+            <X size={20} />
+          </button>
+        </div>
+        {open && <SideNav inDrawer />}
+      </div>
+    </div>
   )
 }
 
@@ -215,16 +287,31 @@ function Footer() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n()
+  const location = useLocation()
+  const [drawer, setDrawer] = useState(false)
+  const closeDrawer = useCallback(() => setDrawer(false), [])
+  useEffect(() => setDrawer(false), [location.pathname])
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header />
+      <TopBar onMenu={() => setDrawer(true)} />
       {backend.mode === 'demo' && (
         <div className="no-print border-b border-amber-300/60 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           {t.app.demo}
         </div>
       )}
-      <main className="flex-1">{children}</main>
-      <Footer />
+      <div className="flex flex-1">
+        <aside className="no-print hidden w-60 shrink-0 border-r border-line bg-bg lg:block">
+          <div className="sticky top-0 max-h-dvh overflow-y-auto">
+            <SideNav />
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </div>
+      </div>
+      <Drawer open={drawer} onClose={closeDrawer} />
     </div>
   )
 }

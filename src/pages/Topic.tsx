@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Lock, Pin } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, Eye, EyeOff, Lock, LockOpen, Pin, PinOff, Trash2 } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { useAuth } from '../context/auth'
 import { backend } from '../lib/backend'
@@ -80,19 +80,25 @@ export function TopicPage() {
         <Media items={topic.attachments} urls={urls} />
 
         {(isAdmin || isAuthor) && (
-          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
             {isAdmin && (
               <>
-                <button onClick={() => moderate({ is_pinned: !topic.is_pinned })} className="font-semibold text-muted hover:text-fg">{topic.is_pinned ? F.unpin : F.pin}</button>
-                <button onClick={() => moderate({ is_locked: !topic.is_locked })} className="font-semibold text-muted hover:text-fg">{topic.is_locked ? F.unlock : F.lock}</button>
-                <button onClick={() => moderate({ is_hidden: !topic.is_hidden })} className="font-semibold text-muted hover:text-fg">{topic.is_hidden ? F.unhide : F.hide}</button>
+                <button onClick={() => moderate({ is_pinned: !topic.is_pinned })} className="btn-ghost py-1.5 text-[14px]">
+                  {topic.is_pinned ? <PinOff size={16} /> : <Pin size={16} />}{topic.is_pinned ? F.unpin : F.pin}
+                </button>
+                <button onClick={() => moderate({ is_locked: !topic.is_locked })} className="btn-ghost py-1.5 text-[14px]">
+                  {topic.is_locked ? <LockOpen size={16} /> : <Lock size={16} />}{topic.is_locked ? F.unlock : F.lock}
+                </button>
+                <button onClick={() => moderate({ is_hidden: !topic.is_hidden })} className="btn-ghost py-1.5 text-[14px]">
+                  {topic.is_hidden ? <Eye size={16} /> : <EyeOff size={16} />}{topic.is_hidden ? F.unhide : F.hide}
+                </button>
               </>
             )}
             <button
               onClick={() => { if (confirm(F.deleteConfirm)) act(async () => { await backend.deleteTopic(topic); navigate('/forum') }) }}
-              className="font-semibold text-muted hover:text-signal"
+              className="btn-ghost border-signal/40 py-1.5 text-[14px] text-signal hover:bg-signal/10"
             >
-              {F.deleteTopic}
+              <Trash2 size={16} />{F.deleteTopic}
             </button>
           </div>
         )}

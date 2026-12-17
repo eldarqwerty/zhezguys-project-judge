@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CheckCircle2, Lock, Pin, Plus } from 'lucide-react'
+import { CheckCircle2, Lock, Pin, Plus, Trash2 } from 'lucide-react'
 import { useI18n } from '../i18n'
 import { backend } from '../lib/backend'
+import { useAuth } from '../context/auth'
 import type { ForumCategory, ForumTopic, Lang } from '../lib/types'
 import { Page, Spinner } from '../components/Layout'
 import { Composer } from '../components/Comments'
@@ -75,6 +76,7 @@ export function ForumPage() {
   const { t, lang } = useI18n()
   const F = t.forum
   const navigate = useNavigate()
+  const { profile } = useAuth()
   const [topics, setTopics] = useState<ForumTopic[] | null>(null)
   const [error, setError] = useState('')
   const [cat, setCat] = useState<'all' | ForumCategory>('all')
@@ -124,8 +126,8 @@ export function ForumPage() {
       {shown.length > 0 && (
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {shown.map((x) => (
-            <li key={x.id} className={x.is_hidden ? 'opacity-60' : ''}>
-              <Link to={`/forum/${x.id}`} className="grid grid-cols-[1fr_auto] gap-x-6 py-5 hover:bg-surface sm:px-2">
+            <li key={x.id} className={`flex items-center gap-2 ${x.is_hidden ? 'opacity-60' : ''}`}>
+              <Link to={`/forum/${x.id}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-6 py-5 hover:bg-surface sm:px-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold">
                     <span className={CATEGORY_COLOR[x.category]}>{F.categories[x.category]}</span>
@@ -146,6 +148,19 @@ export function ForumPage() {
                   {x.accepted_reply_id && <span className="flex items-center gap-1 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={14} />{F.solved}</span>}
                 </div>
               </Link>
+              {(profile?.is_admin || x.author_id === profile?.id) && (
+                <button
+                  onClick={async () => {
+                    if (!confirm(F.deleteConfirm)) return
+                    try { await backend.deleteTopic(x); load() } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+                  }}
+                  className="grid size-10 shrink-0 place-items-center rounded-md text-muted hover:bg-signal/10 hover:text-signal"
+                  aria-label={`${F.deleteTopic}: ${x.title}`}
+                  title={F.deleteTopic}
+                >
+                  <Trash2 size={18} />
+                </button>
+              )}
             </li>
           ))}
         </ul>

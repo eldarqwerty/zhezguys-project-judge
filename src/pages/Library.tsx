@@ -128,9 +128,14 @@ export function LibraryPage() {
                 </div>
                 <div className="mt-3">{action(p)}</div>
                 {profile?.is_admin && p.owner_id !== profile.id && (
-                  <button onClick={() => act(() => backend.updatePublication(p.id, { is_hidden: !p.is_hidden }))} className="mt-3 text-[13px] text-muted underline hover:text-signal">
-                    {p.is_hidden ? L.unhide : L.hide}
-                  </button>
+                  <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[13px] md:justify-end">
+                    <button onClick={() => act(() => backend.updatePublication(p.id, { is_hidden: !p.is_hidden }))} className="text-muted underline hover:text-fg">
+                      {p.is_hidden ? L.unhide : L.hide}
+                    </button>
+                    <button onClick={() => { if (confirm(L.unpublishConfirm)) act(() => backend.unpublish(p.id)) }} className="text-signal underline">
+                      {L.adminDelete}
+                    </button>
+                  </div>
                 )}
               </div>
               {asking === p.id && (
