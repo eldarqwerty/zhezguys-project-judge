@@ -1,0 +1,195 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #ffffff;
+  --surface: #f4f7fb;
+  --text: #0f172a;
+  --muted: #4a5a73;
+  --line: #d3ddea;
+  --headrow: #dde8f6;
+  --band: #0047ab;
+  --field: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #061433;
+  --surface: #0b1f47;
+  --text: #e8eef8;
+  --muted: #9fb2cf;
+  --line: #1f3a6b;
+  --headrow: #10295a;
+  --band: #0a2a66;
+  --field: #081a3d;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: 'Golos Text', system-ui, sans-serif;
+  --font-display: 'Fira Sans Extra Condensed', 'Arial Narrow', sans-serif;
+
+  --color-royal: #0047ab;
+  --color-royal-2: #0b4ea2;
+  --color-rubric: #0077b6;
+  --color-signal: #e1251b;
+  --color-glow: #10b981;
+  --color-ink: #0f172a;
+  --color-l1: #e2e8f0;
+  --color-l2: #bfdbfe;
+  --color-l3: #60a5fa;
+  --color-l4: #0047ab;
+  --color-gold: #f5c542;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-headrow: var(--headrow);
+  --color-band: var(--band);
+  --color-field: var(--field);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg text-fg font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.55;
+    font-feature-settings: 'tnum' 0;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-l3);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button,
+  [role='button'],
+  label {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: 0.005em;
+    line-height: 0.95;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .field {
+    @apply w-full rounded-md border border-line bg-field px-3 py-2.5 text-base text-fg placeholder:text-muted/70;
+    transition: border-color 120ms ease;
+  }
+  .field:focus {
+    @apply border-royal outline-none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-royal) 22%, transparent);
+  }
+  .dark .field:focus {
+    @apply border-l3;
+  }
+  .btn-primary {
+    @apply btn bg-royal text-white hover:bg-royal-2;
+  }
+  .dark .btn-primary {
+    @apply bg-l3 text-ink hover:bg-l2;
+  }
+  .btn-ghost {
+    @apply btn border border-line text-fg hover:bg-surface;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-fg;
+  }
+  .hint {
+    @apply text-sm text-muted;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Print: an official-looking report on white paper ---------- */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  :root,
+  .dark {
+    --bg: #ffffff;
+    --surface: #f4f7fb;
+    --text: #0f172a;
+    --muted: #3d4b60;
+    --line: #b9c6d8;
+    --headrow: #dde8f6;
+    --field: #ffffff;
+  }
+  body {
+    font-size: 10.5pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .avoid-break {
+    break-inside: avoid;
+  }
+  .sheet-desktop {
+    display: block !important;
+    font-size: 9.5pt;
+  }
+  .sheet-mobile {
+    display: none !important;
+  }
+  .print-page-break {
+    break-before: page;
+    margin-top: 0 !important;
+  }
+  .print-grid-4 {
+    grid-template-columns: 1.4fr 1fr 1fr 1fr !important;
+    padding-block: 1rem !important;
+  }
+  .print-grid-4 > * {
+    grid-column: auto !important;
+  }
+  .print-grid-radar {
+    grid-template-columns: 1fr 250px !important;
+    gap: 1.5rem !important;
+  }
+  .print-grid-radar svg {
+    width: 250px;
+    height: auto;
+  }
+}

@@ -1,0 +1,122 @@
+export type Lang = 'en' | 'ru' | 'kk'
+
+export type Role = 'participant' | 'coach' | 'judge'
+
+export interface Profile {
+  id: string
+  email: string
+  full_name: string
+  team_name: string
+  team_number: string | null
+  city_region: string
+  role: Role
+  is_admin: boolean
+  created_at: string
+}
+
+export type CategoryId = 'identify' | 'design' | 'create' | 'iterate' | 'communicate'
+
+export type CriterionId =
+  | 'identify_problem'
+  | 'identify_research'
+  | 'design_plan'
+  | 'design_team'
+  | 'create_innovation'
+  | 'create_model'
+  | 'iterate_sharing'
+  | 'iterate_improvements'
+  | 'communicate_impact'
+  | 'communicate_pride'
+
+export type Level = 1 | 2 | 3 | 4
+
+export interface CriterionScore {
+  score: Level
+  justification: string
+  exceeds_comment?: string
+}
+
+export type RubricScores = Record<CriterionId, CriterionScore>
+
+export type ProjectStage = 'concept' | 'prototype' | 'mvp'
+export type ThemeMatch = 'aligned' | 'partial' | 'off_topic'
+export type ProblemScope = 'local' | 'global'
+
+export interface UploadedFile {
+  path: string
+  name: string
+  type: string
+  size: number
+  kind: 'pdf' | 'image'
+}
+
+export interface AiFeedback {
+  summary: string
+  theme: { match: ThemeMatch; explanation: string; how_to_deepen: string }
+  disqualification_risk: string
+  local_impact: { is_local: boolean; explanation: string }
+  stage: { mvp_bonus: boolean; prototype_validated: boolean; explanation: string }
+  effectiveness: { score: number; explanation: string; bottlenecks: string[] }
+  scalability: { score: number; explanation: string }
+  strengths: string[]
+  risks: string[]
+  improvements: { category: CategoryId; advice: string }[]
+  top3_to_exceeds: string[]
+  model?: string
+  language?: Lang
+  demo?: boolean
+}
+
+export interface Evaluation {
+  id: string
+  user_id: string
+  team_name: string
+  team_number: string | null
+  project_title: string
+  project_stage: ProjectStage
+  theme_match: ThemeMatch
+  is_local_impact: boolean
+  input_text: string
+  file_urls: UploadedFile[]
+  rubric_scores: RubricScores
+  total_score: number
+  core_values_score: number
+  effectiveness_score: number
+  scalability_score: number
+  ai_feedback: AiFeedback
+  created_at: string
+}
+
+export type EvaluationListItem = Pick<
+  Evaluation,
+  | 'id'
+  | 'user_id'
+  | 'team_name'
+  | 'team_number'
+  | 'project_title'
+  | 'project_stage'
+  | 'theme_match'
+  | 'is_local_impact'
+  | 'total_score'
+  | 'core_values_score'
+  | 'effectiveness_score'
+  | 'scalability_score'
+  | 'created_at'
+>
+
+export interface ProjectSections {
+  identify: string
+  design: string
+  create: string
+  iterate: string
+  communicate: string
+}
+
+export interface EvaluateRequest {
+  project_title: string
+  problem_scope: ProblemScope
+  project_stage: ProjectStage
+  sections: ProjectSections
+  files: UploadedFile[]
+  language: Lang
+}

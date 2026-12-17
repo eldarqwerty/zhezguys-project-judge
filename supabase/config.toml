@@ -1,0 +1,5 @@
+# Minimal config for `supabase functions deploy`. Link your project with `supabase link`.
+project_id = "zhezguys-ip-evaluator"
+
+[functions.evaluate-project]
+verify_jwt = true

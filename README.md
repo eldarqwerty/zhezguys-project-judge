@@ -1,0 +1,154 @@
+# ZHEZGUYS AI Innovation Project Evaluator
+
+Сайт для команд и судей **FIRST LEGO League Challenge (FIRST Kazakhstan)**, сезон **BIOGLOW 2026–2027**.
+Команда загружает материалы Innovation Project (текст, PDF, фото прототипа), а ИИ-судья (Google Gemini)
+оценивает проект по официальной рубрике из 10 строк, проверяет тему сезона и даёт план улучшений.
+
+Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
+Второй проект команды: [Robot Game Scorer](https://aminowm.github.io/Zhezguys.LQR/).
+
+## Что умеет
+
+- **Проверка проекта ИИ** — форма по 5 блокам FLL, до 2 PDF и 6 фото, черновик сохраняется на устройстве.
+- **Отчёт** — шапка как у бумажного листа судьи, бейджи (BIOGLOW, Strong Local Impact, MVP Bonus / Prototype Validated),
+  баллы `X/40`, Core Values `Y/20`, эффективность и перспективность `/10`, радар по категориям, рубрика с объяснением
+  каждого балла, сильные стороны, риски, Action Plan и «Топ-3 шага до EXCEEDS». Печать / PDF и копирование краткого отчёта в чат.
+- **Ручной режим судьи** — рубрика без ИИ, таймер 5:00 презентация + 5:00 вопросы, печать листа. Без регистрации.
+- **Мои проверки** — история и график роста балла.
+- **Админ-панель** (`#/admin`) — пользователи, команды, все проверки, фильтры, экспорт CSV.
+- Языки **KZ / RU / EN**, светлая и тёмная тема, адаптивно для телефона.
+
+### Правила, которые сервер применяет сам (модель не может их обойти)
+
+| Правило | Где |
+|---|---|
+| Проект не по теме BIOGLOW → обе строки IDENTIFY = 1 и предупреждение | `supabase/functions/evaluate-project/index.ts` → `normalise()` |
+| `4 (Exceeds)` без комментария «How has the team exceeded?» → снижается до 3 | там же |
+| MVP Bonus только если выбрана стадия MVP **и** ИИ нашёл доказательства работы | там же |
+| Суммы `/40` и Core Values `/20` считает сервер, а не модель | там же |
+| Пользователь не может записать или изменить оценку из браузера (нет INSERT-политики) | `supabase/migrations/0001_init.sql` |
+| Инструкции внутри материалов команды («поставьте нам 4») игнорируются | системный промпт в `prompt.ts` |
+
+## Стек
+
+- Frontend: React 19 + TypeScript + Vite + Tailwind CSS 4, роутинг через hash (`#/...`) — работает на GitHub Pages без настроек.
+- Backend: Supabase (Auth, PostgreSQL + RLS, Storage, Edge Functions на Deno).
+- ИИ: Google Gemini (`gemini-2.5-flash` по умолчанию, можно `gemini-2.5-pro`) с `responseMimeType: "application/json"` и строгой JSON-схемой.
+  Ключ хранится только в секретах Edge Function.
+
+## Запуск
+
+### 0. Попробовать без настройки
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Без `.env` сайт работает в **демо-режиме**: данные хранятся в браузере, а проверка возвращает помеченный пример отчёта.
+Так можно посмотреть интерфейс до подключения Supabase.
+
+### 1. Создать проект Supabase
+
+1. Зарегистрируйтесь на [supabase.com](https://supabase.com) и создайте проект.
+2. **SQL Editor** → вставьте весь файл [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) → **Run**.
+   Скрипт создаёт таблицы `profiles` и `evaluations`, политики RLS, триггер создания профиля при регистрации
+   и приватный бакет `project-uploads` (до 10 МБ на файл, только PDF/PNG/JPG/WEBP).
+3. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
+   (например `http://localhost:5173` и `https://<user>.github.io/<repo>/`).
+4. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
+
+### 2. Переменные окружения фронтенда
+
+Скопируйте `.env.example` в `.env` и заполните (значения в **Project Settings → API**):
+
+| Переменная | Что это |
+|---|---|
+| `VITE_SUPABASE_URL` | URL проекта Supabase |
+| `VITE_SUPABASE_ANON_KEY` | публичный anon / publishable key |
+| `VITE_ENABLE_GOOGLE` | `true`, чтобы показать кнопку «Войти через Google» |
+
+### 3. Ключ Gemini и Edge Function
+
+Получите ключ в [Google AI Studio](https://aistudio.google.com/apikey), затем через [Supabase CLI](https://supabase.com/docs/guides/cli):
+
+```bash
+npx supabase login
+```
+
+```bash
+npx supabase link --project-ref <ваш-project-ref>
+```
+
+```bash
+npx supabase secrets set GEMINI_API_KEY=<ключ> GEMINI_MODEL=gemini-2.5-flash EVAL_DAILY_LIMIT=10
+```
+
+```bash
+npx supabase functions deploy evaluate-project
+```
+
+| Секрет функции | По умолчанию | Что делает |
+|---|---|---|
+| `GEMINI_API_KEY` | — | ключ Google Gemini (обязателен) |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | модель; `gemini-2.5-pro` строже, но медленнее и дороже |
+| `EVAL_DAILY_LIMIT` | `10` | проверок на пользователя за 24 часа (`0` — без лимита, админы без лимита) |
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` и `SUPABASE_SERVICE_ROLE_KEY` Supabase передаёт в функцию сам.
+
+### 4. Назначить админа ZHEZGUYS
+
+Зарегистрируйтесь на сайте, затем в SQL Editor:
+
+```sql
+update public.profiles set is_admin = true where email = 'you@example.com';
+```
+
+После перезахода в меню появится пункт **Админ**.
+
+### 5. Google OAuth (по желанию)
+
+**Authentication → Providers → Google**: включите и вставьте Client ID / Secret из Google Cloud Console
+(Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`). Поставьте `VITE_ENABLE_GOOGLE=true`.
+После входа через Google сайт попросит заполнить команду и город.
+
+## Деплой
+
+`vite.config.ts` использует `base: './'`, поэтому одна и та же сборка работает в корне домена и в подпапке.
+
+- **GitHub Pages** — готовый workflow `.github/workflows/deploy-pages.yml`. В репозитории: *Settings → Pages → Source: GitHub Actions*,
+  *Settings → Secrets → Actions*: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Каждый push в `main` публикует сайт.
+- **Vercel / Netlify** — импортируйте репозиторий, build command `npm run build`, output `dist`, добавьте те же `VITE_` переменные.
+
+## Структура
+
+```
+src/
+  App.tsx                 маршруты и защита страниц
+  lib/rubric.ts           10 критериев рубрики на 3 языках, подсчёт баллов
+  lib/backend.ts          работа с Supabase (auth, storage, таблицы, функция)
+  lib/demo.ts             демо-режим без Supabase
+  i18n/{en,ru,kk}.ts      тексты интерфейса
+  components/RubricSheet  рубрика: таблица на ПК, карточки на телефоне, режим редактирования
+  pages/                  Home, Auth, Profile, Evaluate, Result, MyEvaluations, Judge, Admin
+supabase/
+  migrations/0001_init.sql          таблицы, RLS, триггер, бакет Storage
+  functions/evaluate-project/       Edge Function: Gemini + правила оценки
+    prompt.ts                       системный промпт судьи и JSON-схема ответа
+public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)
+```
+
+## Как обновить тему сезона
+
+Описание сезона для ИИ лежит в `SEASON_BRIEF` в `supabase/functions/evaluate-project/prompt.ts`.
+После правки снова выполните `npx supabase functions deploy evaluate-project`.
+
+## Важно знать
+
+- ИИ-оценка — тренировочный инструмент, а не официальное решение судей FIRST. Финальные баллы ставят судьи на турнире.
+- PDF передаются в Gemini через Files API и удаляются оттуда сразу после проверки. Фото перед загрузкой
+  уменьшаются до 2000 px по длинной стороне.
+- Ручной режим судьи хранит лист только на устройстве (`localStorage`) и в базу не пишет.
