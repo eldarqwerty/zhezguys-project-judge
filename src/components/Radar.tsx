@@ -2,7 +2,7 @@ import { CATEGORIES } from '../lib/rubric'
 import type { CategoryId } from '../lib/types'
 
 /** Radar of the five rubric categories. Each axis is 0–8 (two rows × 4). */
-export function Radar({ values, size = 320 }: { values: Record<CategoryId, number>; size?: number }) {
+export function Radar({ values, size = 320, grow = false }: { values: Record<CategoryId, number>; size?: number; grow?: boolean }) {
   const W = 520
   const H = 420
   const c = W / 2
@@ -30,11 +30,14 @@ export function Radar({ values, size = 320 }: { values: Record<CategoryId, numbe
       })}
       {/* "Accomplished" line: 3 + 3 = 6 per category */}
       <polygon points={ring(6)} fill="none" stroke="#60A5FA" strokeWidth={1.25} strokeDasharray="4 4" />
-      <polygon points={poly} fill="#0047AB" fillOpacity={0.22} stroke="#0047AB" strokeWidth={2.5} strokeLinejoin="round" className="dark:[stroke:#60A5FA] dark:[fill:#60A5FA]" />
-      {CATEGORIES.map((cat, i) => {
-        const [x, y] = pt(i, values[cat.id])
-        return <circle key={cat.id} cx={x} cy={y} r={4.5} fill="#0047AB" className="dark:[fill:#60A5FA]" />
-      })}
+      {/* The team's shape; on a fresh report it grows out of the centre once */}
+      <g className={grow ? 'radar-grow' : undefined} style={grow ? { transformOrigin: `${c}px ${cy}px` } : undefined}>
+        <polygon points={poly} fill="#0047AB" fillOpacity={0.22} stroke="#0047AB" strokeWidth={2.5} strokeLinejoin="round" className="dark:[stroke:#60A5FA] dark:[fill:#60A5FA]" />
+        {CATEGORIES.map((cat, i) => {
+          const [x, y] = pt(i, values[cat.id])
+          return <circle key={cat.id} cx={x} cy={y} r={4.5} fill="#0047AB" className="dark:[fill:#60A5FA]" />
+        })}
+      </g>
       {CATEGORIES.map((cat, i) => {
         const a = angle(i)
         const lx = c + (R + 30) * Math.cos(a)

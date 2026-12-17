@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Lightbulb } from 'lucide-react'
 import { fmt, useI18n } from '../i18n'
 import { backend } from '../lib/backend'
 import { CATEGORIES } from '../lib/rubric'
@@ -32,6 +33,25 @@ function loadDraft(): Draft {
   } catch {
     return emptyDraft
   }
+}
+
+/** Rotating rubric tips shown while the AI judge works: useful instead of fake progress. */
+function Tips() {
+  const { t } = useI18n()
+  const tips = t.evaluate.tips
+  const [i, setI] = useState(() => Math.floor(Math.random() * tips.length))
+  useEffect(() => {
+    const id = setInterval(() => setI((n) => (n + 1) % tips.length), 7000)
+    return () => clearInterval(id)
+  }, [tips.length])
+  return (
+    <aside className="mt-10 max-w-xl rounded-lg bg-surface p-5" aria-live="polite">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-muted">
+        <Lightbulb size={15} className="text-gold" />{t.evaluate.tipsTitle}
+      </p>
+      <p key={i} className="fade mt-2 min-h-[3.2em] text-[16px] leading-snug">{tips[i]}</p>
+    </aside>
+  )
 }
 
 type Phase = { kind: 'form' } | { kind: 'upload'; n: number; m: number } | { kind: 'judge'; since: number }
@@ -99,7 +119,7 @@ export function EvaluatePage() {
         language: lang,
       })
       localStorage.removeItem(DRAFT_KEY)
-      navigate(`/result/${ev.id}`)
+      navigate(`/result/${ev.id}`, { state: { fresh: true } })
     } catch (err) {
       const code = (err as { code?: string }).code
       const msg = err instanceof Error ? err.message : String(err)
@@ -132,6 +152,7 @@ export function EvaluatePage() {
             <dt className="text-muted">{t.evaluate.files}</dt>
             <dd className="num">PDF {pdfs.length}, PNG/JPG {images.length}</dd>
           </dl>
+          {phase.kind === 'judge' && <Tips />}
         </div>
       </Page>
     )
@@ -215,6 +236,7 @@ export function EvaluatePage() {
         <div className="space-y-3 border-t border-line pt-6">
           {error && <p className="rounded-md border border-signal/40 bg-signal/10 px-3 py-2.5 text-signal" role="alert">{error}</p>}
           <button type="submit" className="btn-primary w-full py-3.5 text-[17px] sm:w-auto sm:px-8">{t.evaluate.submit}</button>
+          <p className="hint max-w-[70ch]">{t.result.disclaimerShort}</p>
         </div>
       </form>
     </Page>

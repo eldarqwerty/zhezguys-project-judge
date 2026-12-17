@@ -4,7 +4,7 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../context/auth'
 import { backend } from '../lib/backend'
 import type { AccessRequest, Publication } from '../lib/types'
-import { Page, Spinner } from '../components/Layout'
+import { Page, SkeletonList } from '../components/Layout'
 import { LocalBadge, ThemeBadge } from '../components/Badges'
 
 const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase()
@@ -101,7 +101,7 @@ export function LibraryPage() {
       </div>
 
       {error && <p className="mt-4 text-signal" role="alert">{error}</p>}
-      {!pubs && !error && <Spinner label={t.common.loading} />}
+      {!pubs && !error && <SkeletonList label={t.common.loading} />}
       {pubs && pubs.length === 0 && <p className="mt-10 max-w-[50ch] text-lg text-muted">{L.empty}</p>}
 
       {shown.length > 0 && (

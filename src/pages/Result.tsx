@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { Copy, FileText, Printer } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Copy, FileText, Info, Printer } from 'lucide-react'
 import { fmt, useI18n } from '../i18n'
 import { backend } from '../lib/backend'
 import { CATEGORIES, totals } from '../lib/rubric'
@@ -16,6 +16,7 @@ import { PublishPanel } from '../components/PublishPanel'
 import { Comments } from '../components/Comments'
 import { useAuth } from '../context/auth'
 import type { Publication } from '../lib/types'
+import { CountUp, prefersReducedMotion, useInView } from '../components/Motion'
 
 const dateFmt = (iso: string, lang: string) =>
   new Date(iso).toLocaleString(lang === 'kk' ? 'kk-KZ' : lang === 'ru' ? 'ru-RU' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -29,12 +30,12 @@ function HeaderBox({ label, value, className = '' }: { label: string; value: str
   )
 }
 
-function Score({ label, value, max, big = false, icon }: { label: string; value: number; max: number; big?: boolean; icon?: React.ReactNode }) {
+function Score({ label, value, max, big = false, icon, run = false, delay = 0 }: { label: string; value: number; max: number; big?: boolean; icon?: React.ReactNode; run?: boolean; delay?: number }) {
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-1.5 text-[14px] text-muted">{icon}{label}</div>
       <div className={`display num mt-1 leading-none ${big ? 'text-[76px] text-royal sm:text-[92px] dark:text-l3' : 'text-[46px] sm:text-[52px]'}`}>
-        {value}
+        <CountUp value={value} run={run} delay={delay} />
         <span className={`text-muted ${big ? 'text-[36px] sm:text-[42px]' : 'text-[24px]'}`}> / {max}</span>
       </div>
     </div>
@@ -88,6 +89,8 @@ function shortReport(ev: Evaluation, t: Dict) {
     '',
     `${t.result.top3}:`,
     ...(f.top3_to_exceeds ?? []).map((s, i) => `${i + 1}. ${s}`),
+    '',
+    `ℹ️ ${t.result.disclaimerShort}`,
   ]
   return lines.join('\n')
 }
@@ -100,6 +103,15 @@ export function ResultPage() {
   const [copied, setCopied] = useState(false)
   const { profile } = useAuth()
   const [pub, setPub] = useState<Publication | null>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Play the reveal once, right after an evaluation. Opening the report later shows it instantly.
+  const [fresh] = useState(() => !!(location.state as { fresh?: boolean } | null)?.fresh && !prefersReducedMotion())
+  const [radarRef, radarSeen] = useInView<HTMLElement>(fresh)
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!id) return
@@ -167,11 +179,16 @@ export function ResultPage() {
 
       {/* Scores */}
       <div className="print-grid-4 avoid-break mt-8 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:divide-x lg:divide-line [&>*]:lg:pl-6 [&>*:first-child]:lg:pl-0">
-        <div className="col-span-2 lg:col-span-1"><Score big label={t.result.ip} value={ev.total_score} max={40} /></div>
-        <Score label={t.result.cv} value={ev.core_values_score} max={20} icon={<CoreValuesMark size={16} className="text-rubric dark:text-l3" />} />
-        <Score label={t.result.effectiveness} value={ev.effectiveness_score} max={10} />
-        <Score label={t.result.scalability} value={ev.scalability_score} max={10} />
+        <div className="col-span-2 lg:col-span-1"><Score big run={fresh} label={t.result.ip} value={ev.total_score} max={40} /></div>
+        <Score run={fresh} delay={120} label={t.result.cv} value={ev.core_values_score} max={20} icon={<CoreValuesMark size={16} className="text-rubric dark:text-l3" />} />
+        <Score run={fresh} delay={200} label={t.result.effectiveness} value={ev.effectiveness_score} max={10} />
+        <Score run={fresh} delay={280} label={t.result.scalability} value={ev.scalability_score} max={10} />
       </div>
+
+      <p className="mt-3 flex max-w-[80ch] items-start gap-2 text-[13.5px] leading-snug text-muted">
+        <Info size={15} className="mt-0.5 shrink-0" />
+        {t.result.disclaimer}
+      </p>
 
       {/* Summary + radar */}
       <section className="print-grid-radar mt-10 grid items-start gap-10 lg:grid-cols-[1fr_400px]">
@@ -190,9 +207,9 @@ export function ResultPage() {
             )}
           </dl>
         </div>
-        <figure>
+        <figure ref={radarRef}>
           <figcaption className="mb-1 text-[15px] font-semibold">{t.result.radar}</figcaption>
-          <Radar values={byCat} size={400} />
+          <Radar values={byCat} size={400} grow={fresh && radarSeen} />
           <p className="hint mt-1">{t.result.radarNote}</p>
         </figure>
       </section>
@@ -203,7 +220,7 @@ export function ResultPage() {
           <h2 className="display text-[30px]">{t.result.rubric}</h2>
           <p className="flex items-center gap-1.5 text-sm text-muted"><CoreValuesMark size={16} className="text-rubric dark:text-l3" />{t.result.coreValuesNote}</p>
         </div>
-        <RubricSheet values={ev.rubric_scores} showJustification whyLabel={t.result.why} />
+        <RubricSheet values={ev.rubric_scores} showJustification whyLabel={t.result.why} reveal={fresh} />
       </section>
 
       {/* Feedback */}

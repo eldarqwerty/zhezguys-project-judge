@@ -8,6 +8,7 @@ import type { ForumReply, ForumTopic, TopicModeration } from '../lib/types'
 import { Page, Spinner } from '../components/Layout'
 import { Composer, Media } from '../components/Comments'
 import { CATEGORY_COLOR, timeAgo } from './Forum'
+import { useNewIds } from '../components/Motion'
 
 export function TopicPage() {
   const { id } = useParams()
@@ -20,12 +21,15 @@ export function TopicPage() {
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
 
+  const { isNew, track } = useNewIds()
+
   const load = useCallback(async () => {
     if (!id) return
     try {
       const [tp, rs] = await Promise.all([backend.getTopic(id), backend.listReplies(id)])
       setTopic(tp)
       setReplies(rs)
+      track(rs.map((r) => r.id))
       const paths = [...(tp?.attachments ?? []), ...rs.flatMap((r) => r.attachments)].map((a) => a.path)
       setUrls(await backend.mediaUrls(paths, 'forum-media'))
     } catch (e) {
@@ -113,7 +117,7 @@ export function TopicPage() {
           {sorted.map((r) => {
             const best = r.id === topic.accepted_reply_id
             return (
-              <li key={r.id} className={`border-l-[3px] pl-3 ${best ? 'border-glow' : r.author_id === topic.author_id ? 'border-royal dark:border-l3' : 'border-line'}`}>
+              <li key={r.id} className={`border-l-[3px] pl-3 ${best ? 'border-glow' : r.author_id === topic.author_id ? 'border-royal dark:border-l3' : 'border-line'} ${isNew(r.id) ? 'appear' : ''}`}>
                 {best && <p className="mb-1 flex items-center gap-1 text-[13px] font-bold text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={14} />{F.best}</p>}
                 <Meta team={r.author_team} name={r.author_name} city={r.author_city} at={r.created_at} />
                 {r.body && <p className="mt-1 max-w-[70ch] whitespace-pre-line">{r.body}</p>}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { backend } from '../lib/backend'
 import type { EvaluationListItem } from '../lib/types'
-import { Page, Spinner } from '../components/Layout'
+import { Page, SkeletonList } from '../components/Layout'
 import { ThemeBadge } from '../components/Badges'
 
 function Trend({ items }: { items: EvaluationListItem[] }) {
@@ -42,7 +42,7 @@ export function MyEvaluationsPage() {
         <Link to="/evaluate" className="btn-primary">{t.result.newEval}</Link>
       </div>
       {error && <p className="mt-6 text-signal">{error}</p>}
-      {!items && !error && <Spinner label={t.common.loading} />}
+      {!items && !error && <SkeletonList label={t.common.loading} />}
       {items && items.length === 0 && <p className="mt-10 max-w-[50ch] text-lg text-muted">{t.my.empty}</p>}
       {items && items.length > 1 && (
         <figure className="mt-8">

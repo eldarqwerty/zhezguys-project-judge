@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react'
-import { CATEGORIES, EXCEEDS_QUESTION, LEVEL_NAMES, criteriaOf, type CriterionDef } from '../lib/rubric'
+import { CATEGORIES, CRITERIA, EXCEEDS_QUESTION, LEVEL_NAMES, criteriaOf, type CriterionDef } from '../lib/rubric'
 import type { CategoryId, CriterionId, Level } from '../lib/types'
 import { useI18n } from '../i18n'
 import { CoreValuesMark } from './CoreValuesMark'
+import { useInView } from './Motion'
 
 export interface SheetValue {
   score?: Level
@@ -19,6 +20,8 @@ interface Props {
   whyLabel?: string
   /** Render only these categories (used for excerpts) */
   only?: CategoryId[]
+  /** Fill the selected cells row by row once the sheet scrolls into view (fresh report only) */
+  reveal?: boolean
 }
 
 const LEVELS: Level[] = [1, 2, 3, 4]
@@ -36,7 +39,7 @@ function Box({ checked, core, level }: { checked: boolean; core: boolean; level:
     return (
       <span className="relative grid size-[22px] shrink-0 place-items-center">
         <CoreValuesMark size={22} className={checked ? (onDark ? 'text-white' : 'text-royal') : 'text-muted'} />
-        {checked && <Check size={11} strokeWidth={4} className={`absolute ${onDark ? 'text-white' : 'text-royal'}`} />}
+        {checked && <Check size={11} strokeWidth={4} className={`reveal-check absolute ${onDark ? 'text-white' : 'text-royal'}`} />}
       </span>
     )
   }
@@ -46,7 +49,7 @@ function Box({ checked, core, level }: { checked: boolean; core: boolean; level:
         checked ? (onDark ? 'border-white bg-white text-royal' : 'border-royal bg-royal text-white') : 'border-muted/70 bg-field'
       }`}
     >
-      {checked && <Check size={12} strokeWidth={3.5} />}
+      {checked && <Check size={12} strokeWidth={3.5} className="reveal-check" />}
     </span>
   )
 }
@@ -65,6 +68,8 @@ function HeaderRow() {
     </div>
   )
 }
+
+const rowDelay = (c: CriterionDef) => ({ '--d': `${CRITERIA.indexOf(c) * 70}ms` }) as React.CSSProperties
 
 function DesktopRow({ c, v, editable, onChange, showJustification, whyLabel }: { c: CriterionDef; v?: SheetValue } & Omit<Props, 'values'>) {
   const { pick } = useI18n()
@@ -88,18 +93,18 @@ function DesktopRow({ c, v, editable, onChange, showJustification, whyLabel }: {
               role="radio"
               aria-checked={on}
               onClick={() => onChange?.(c.id, { score: l })}
-              className={`${cellBase} ${on ? levelBg[l] : 'hover:bg-surface'}`}
+              className={`${cellBase} transition-colors duration-150 ${on ? levelBg[l] : 'hover:bg-surface'}`}
             >
               {content}
             </button>
           ) : (
-            <div key={l} className={`${cellBase} ${on ? levelBg[l] : 'text-muted'}`}>
+            <div key={l} className={`${cellBase} ${on ? `${levelBg[l]} reveal-cell` : 'text-muted'}`} style={on ? rowDelay(c) : undefined}>
               {content}
             </div>
           )
         })}
         {/* Exceeds cell */}
-        <div className={`${cellBase} flex-col ${selected === 4 ? levelBg[4] : ''}`}>
+        <div className={`${cellBase} flex-col transition-colors duration-150 ${selected === 4 ? `${levelBg[4]} reveal-cell` : ''}`} style={selected === 4 ? rowDelay(c) : undefined}>
           {editable ? (
             <button
               role="radio"
@@ -150,7 +155,7 @@ function MobileBlock({ c, v, editable, onChange, showJustification, whyLabel }: 
         {c.coreValues && <CoreValuesMark size={18} className="text-rubric" />}
         <span className="font-semibold">{pick(c.label)}</span>
         {!editable && s && (
-          <span className={`display num ml-auto rounded px-2 py-0.5 text-[17px] ${levelBg[s]}`}>{s}</span>
+          <span className={`reveal-cell display num ml-auto rounded px-2 py-0.5 text-[17px] ${levelBg[s]}`} style={rowDelay(c)}>{s}</span>
         )}
       </div>
       {editable && (
@@ -199,10 +204,11 @@ function MobileBlock({ c, v, editable, onChange, showJustification, whyLabel }: 
 
 export function RubricSheet(props: Props) {
   const { pick } = useI18n()
-  const { values, only } = props
+  const { values, only, reveal = false } = props
+  const [ref, inView] = useInView<HTMLDivElement>(reveal)
   const cats = only ? CATEGORIES.filter((c) => only.includes(c.id)) : CATEGORIES
   return (
-    <div>
+    <div ref={ref} className={reveal ? (inView ? 'reveal-go' : 'reveal-armed') : undefined}>
       {/* Desktop / tablet: the official matrix */}
       <div className="sheet-desktop hidden md:block">
         <HeaderRow />

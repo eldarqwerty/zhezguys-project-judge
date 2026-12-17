@@ -5,7 +5,7 @@ import { useI18n } from '../i18n'
 import { backend } from '../lib/backend'
 import { useAuth } from '../context/auth'
 import type { ForumCategory, ForumTopic, Lang } from '../lib/types'
-import { Page, Spinner } from '../components/Layout'
+import { Page, SkeletonList } from '../components/Layout'
 import { Composer } from '../components/Comments'
 
 export const CATEGORY_COLOR: Record<ForumCategory, string> = {
@@ -120,7 +120,7 @@ export function ForumPage() {
       </div>
 
       {error && <p className="mt-4 text-signal" role="alert">{error}</p>}
-      {!topics && !error && <Spinner label={t.common.loading} />}
+      {!topics && !error && <SkeletonList label={t.common.loading} />}
       {topics && shown.length === 0 && <p className="mt-10 text-lg text-muted">{topics.length ? F.noMatch : F.empty}</p>}
 
       {shown.length > 0 && (

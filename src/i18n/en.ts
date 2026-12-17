@@ -6,6 +6,7 @@ export const en = {
     by: 'by ZHEZGUYS | FIRST Kazakhstan',
     footer: 'Created & Maintained by Team ZHEZGUYS • FLLC Robotics Kazakhstan • Season BIOGLOW 2026–2027',
     demo: 'Demo mode: Supabase is not configured. Data stays in this browser and evaluations return a sample report.',
+    instagram: "Our Instagram",
   },
   nav: {
     evaluate: 'Evaluate',
@@ -113,6 +114,17 @@ export const en = {
     errTooMany: 'Too many files: {max} at most.',
     errLimit: 'Daily limit reached. Try again tomorrow.',
     errGeneric: 'The evaluation failed: {msg}',
+    tipsTitle: "While you wait",
+    tips: [
+      "Exceeds (4) is only given with a written reason: what exactly the team did beyond Accomplished.",
+      "A local nature problem you can measure yourself is a big plus: judges value research on site.",
+      "FLL asks for a prototype, not a finished product. A clearly explained model can still earn 3 or 4.",
+      "Feedback only counts if you show what changed after it: before, feedback, after, result.",
+      "Five of the ten rubric rows also count toward Core Values. They are marked with the gear.",
+      "Numbers beat adjectives: “14 water samples” scores higher than “a lot of research”.",
+      "Name your experts and sources out loud. Judges cannot give credit for what they do not hear.",
+      "Every team member should be able to explain one part of the project: that is the DESIGN teamwork row.",
+    ],
   },
   result: {
     teamNo: 'Team #',
@@ -152,6 +164,8 @@ export const en = {
     sample: 'Sample report. Connect Supabase and Gemini to get a real evaluation.',
     reportTitle: 'Innovation Project evaluation report',
     coreValuesNote: 'Rows with this mark count toward both Innovation Project and Core Values.',
+    disclaimer: "This is an approximate AI score for practice, not an official FIRST result. Final scores are given by the judges at the tournament, based on your live presentation and answers.",
+    disclaimerShort: "Approximate AI score for practice, not an official FIRST result.",
   },
   my: {
     title: 'My evaluations',

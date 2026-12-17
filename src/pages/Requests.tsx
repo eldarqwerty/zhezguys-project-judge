@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { fmt, useI18n } from '../i18n'
 import { backend } from '../lib/backend'
 import type { AccessRequest, RequestStatus } from '../lib/types'
-import { Page, Spinner } from '../components/Layout'
+import { Page, SkeletonList } from '../components/Layout'
 import { REQUESTS_CHANGED } from '../lib/events'
 
 const statusCls: Record<RequestStatus, string> = {
@@ -64,7 +64,7 @@ export function RequestsPage() {
       </div>
 
       {error && <p className="mt-4 text-signal" role="alert">{error}</p>}
-      {!list && !error && <Spinner label={t.common.loading} />}
+      {!list && !error && <SkeletonList label={t.common.loading} />}
       {list && list.length === 0 && (
         <p className="mt-8 max-w-[50ch] text-lg text-muted">
           {tab === 'in' ? L.noIncoming : <>{L.noOutgoing} <Link to="/library" className="font-semibold text-royal underline dark:text-l3">{L.nav}</Link></>}

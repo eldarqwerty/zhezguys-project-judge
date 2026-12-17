@@ -5,6 +5,7 @@ import { useAuth } from '../context/auth'
 import { backend } from '../lib/backend'
 import { MAX_ATTACHMENTS, MAX_VIDEO_BYTES, MEDIA_IMAGE_TYPES, MEDIA_VIDEO_TYPES, prepareImage } from '../lib/files'
 import type { MediaFile, PubComment, Publication } from '../lib/types'
+import { useNewIds } from './Motion'
 
 function Preview({ file }: { file: File }) {
   const [url, setUrl] = useState<string>()
@@ -152,11 +153,12 @@ interface ItemProps {
   labels: { reply: string; delete: string }
   onReply: () => void
   onDelete: () => void
+  isNew: boolean
 }
 
-function CommentItem({ c, ownerId, urls, locale, canDelete, labels, onReply, onDelete }: ItemProps) {
+function CommentItem({ c, ownerId, urls, locale, canDelete, labels, onReply, onDelete, isNew }: ItemProps) {
   return (
-    <div className={`border-l-[3px] pl-3 ${c.author_id === ownerId ? 'border-royal dark:border-l3' : 'border-line'}`}>
+    <div className={`border-l-[3px] pl-3 ${c.author_id === ownerId ? 'border-royal dark:border-l3' : 'border-line'} ${isNew ? 'appear' : ''}`}>
       <div className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
         <span className="font-semibold">{c.author_team || c.author_name}</span>
         {c.author_team && c.author_name && <span className="text-muted">{c.author_name}</span>}
@@ -182,10 +184,13 @@ export function Comments({ pub }: { pub: Publication }) {
   const [replyTo, setReplyTo] = useState<string | null>(null)
   const [error, setError] = useState('')
 
+  const { isNew, track } = useNewIds()
+
   const load = useCallback(async () => {
     try {
       const list = await backend.listComments(pub.id)
       setItems(list)
+      track(list.map((c) => c.id))
       const paths = list.flatMap((c) => (c.attachments ?? []).map((a) => a.path))
       setUrls(await backend.mediaUrls(paths))
     } catch (e) {
@@ -225,6 +230,7 @@ export function Comments({ pub }: { pub: Publication }) {
     labels: { reply: L.reply, delete: L.delete },
     onReply: () => setReplyTo(replyTo === rootId ? null : rootId),
     onDelete: () => remove(c),
+    isNew: isNew(c.id),
   })
 
   return (

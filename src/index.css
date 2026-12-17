@@ -123,11 +123,43 @@
   }
 }
 
+/* ---------- Motion: few, short, and only where something changed ---------- */
+@keyframes zg-appear {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.appear { animation: zg-appear 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+
+@keyframes zg-pop {
+  40% { transform: scale(1.28); }
+}
+.pop { animation: zg-pop 320ms cubic-bezier(0.2, 0, 0, 1); }
+
+@keyframes zg-grow {
+  from { transform: scale(0); opacity: 0.2; }
+}
+.radar-grow {
+  transform-box: view-box;
+  animation: zg-grow 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes zg-fade { from { opacity: 0; } }
+.fade { animation: zg-fade 400ms ease-out both; }
+
+/* Rubric reveal: selected cells start empty, then fill row by row (--d = row delay).
+   Unlayered on purpose, so it wins over Tailwind's background utilities. */
+.reveal-armed .reveal-cell { background-color: transparent; color: inherit; }
+.reveal-armed .reveal-check { transform: scale(0); }
+@keyframes zg-fill { from { background-color: transparent; color: var(--text); } }
+@keyframes zg-check { from { transform: scale(0); } }
+.reveal-go .reveal-cell { animation: zg-fill 420ms ease-out var(--d, 0ms) both; }
+.reveal-go .reveal-check { animation: zg-check 260ms cubic-bezier(0.2, 0, 0, 1.4) calc(var(--d, 0ms) + 120ms) both; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -165,6 +197,14 @@
   }
   .avoid-break {
     break-inside: avoid;
+  }
+  /* Never print a half-revealed rubric */
+  .reveal-armed .reveal-cell {
+    background-color: revert-layer;
+    color: revert-layer;
+  }
+  .reveal-armed .reveal-check {
+    transform: none;
   }
   .sheet-desktop {
     display: block !important;

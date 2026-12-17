@@ -24,6 +24,18 @@ import { REQUESTS_CHANGED } from '../lib/events'
 import { Logo } from './Logo'
 
 export const ROBOT_GAME_URL = 'https://aminowm.github.io/Zhezguys.LQR/'
+export const INSTAGRAM_URL = 'https://www.instagram.com/first.zhezguys/'
+
+/** Simple camera glyph (lucide no longer ships brand icons). */
+function InstagramGlyph({ size = 18 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
 
 function LangSwitch({ onBand = true }: { onBand?: boolean }) {
   const { lang, setLang } = useI18n()
@@ -163,7 +175,8 @@ function SideNav({ inDrawer = false }: { inDrawer?: boolean }) {
                       <it.icon size={18} className="shrink-0 opacity-80" />
                       <span className="flex-1">{it.label}</span>
                       {!!it.badge && (
-                        <span className="num grid min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[12px] font-bold leading-5 text-white">{it.badge}</span>
+                        // key = count, so the badge pops once each time the number changes
+                        <span key={it.badge} className="pop num grid min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[12px] font-bold leading-5 text-white">{it.badge}</span>
                       )}
                     </NavLink>
                   )}
@@ -277,9 +290,15 @@ function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
         <Logo size={40} />
         <p className="text-sm text-muted">{t.app.footer}</p>
-        <a href={ROBOT_GAME_URL} target="_blank" rel="noopener" className="text-sm font-semibold text-royal hover:underline sm:ml-auto dark:text-l3">
-          {t.nav.robotGame}
-        </a>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener" aria-label={t.app.instagram}
+            className="flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline dark:text-l3">
+            <InstagramGlyph size={17} />@first.zhezguys
+          </a>
+          <a href={ROBOT_GAME_URL} target="_blank" rel="noopener" className="text-sm font-semibold text-royal hover:underline dark:text-l3">
+            {t.nav.robotGame}
+          </a>
+        </div>
       </div>
     </footer>
   )
@@ -326,5 +345,20 @@ export function Spinner({ label }: { label?: string }) {
       <span className="size-5 animate-spin rounded-full border-2 border-line border-t-royal" />
       {label}
     </div>
+  )
+}
+
+/** Grey placeholder rows in the shape of a list, so the page does not jump when data arrives. */
+export function SkeletonList({ rows = 4, label }: { rows?: number; label?: string }) {
+  return (
+    <ul className="mt-6 divide-y divide-line border-y border-line" aria-busy="true" aria-label={label}>
+      {Array.from({ length: rows }, (_, i) => (
+        <li key={i} className="py-5">
+          <div className="h-3 w-28 animate-pulse rounded bg-line" />
+          <div className="mt-3 h-5 animate-pulse rounded bg-line" style={{ width: `${70 - (i % 3) * 12}%` }} />
+          <div className="mt-2.5 h-3 w-1/3 animate-pulse rounded bg-line" />
+        </li>
+      ))}
+    </ul>
   )
 }
