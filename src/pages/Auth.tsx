@@ -6,6 +6,7 @@ import { backend, type ProfileFields } from '../lib/backend'
 import { Page } from '../components/Layout'
 import { Logo } from '../components/Logo'
 import { ProfileFieldsForm, emptyProfileFields } from '../components/ProfileFieldsForm'
+import { ConsentCheckbox } from '../components/Consent'
 
 export function AuthPage() {
   const { t } = useI18n()
@@ -19,11 +20,13 @@ export function AuthPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [consent, setConsent] = useState(false)
 
   if (profile) return <Navigate to={from} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (tab === 'up' && !consent) return setError(t.auth.consentRequired)
     setBusy(true)
     setError('')
     setNotice('')
@@ -83,6 +86,7 @@ export function AuthPage() {
           {tab === 'up' && <p className="hint mt-1">{t.auth.passwordHint}</p>}
         </div>
         {tab === 'up' && <ProfileFieldsForm value={fields} onChange={setFields} />}
+        {tab === 'up' && <ConsentCheckbox checked={consent} onChange={setConsent} />}
         {error && <p className="rounded-md border border-signal/40 bg-signal/10 px-3 py-2.5 text-[15px] text-signal" role="alert">{error}</p>}
         <button type="submit" disabled={busy} className="btn-primary w-full py-3 text-[16px]">
           {busy ? t.common.loading : tab === 'in' ? t.auth.submitSignIn : t.auth.submitSignUp}

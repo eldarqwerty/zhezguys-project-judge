@@ -291,8 +291,11 @@ function Footer() {
     <footer className="no-print mt-20 border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
         <Logo size={40} />
-        <p className="text-sm text-muted">{t.app.footer}</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">{t.app.footer}</p>
+          <Link to="/privacy" className="mt-1 inline-block text-[13px] text-muted underline underline-offset-2 hover:text-fg">{t.app.privacy}</Link>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
           <a href={INSTAGRAM_URL} target="_blank" rel="noopener" aria-label={t.app.instagram}
             className="flex items-center gap-1.5 text-sm font-semibold text-royal hover:underline dark:text-l3">
             <InstagramGlyph size={17} />@first.zhezguys

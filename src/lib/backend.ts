@@ -35,6 +35,10 @@ export interface Backend {
   signInWithGoogle(): Promise<void>
   signOut(): Promise<void>
   updateProfile(fields: ProfileFields): Promise<void>
+  /** Remembers that the user agreed to the privacy policy (stored in their auth metadata) */
+  recordConsent(): Promise<void>
+  /** Deletes the account, its files and everything linked to it. Cannot be undone. */
+  deleteAccount(): Promise<void>
   uploadFile(file: File, kind: UploadedFile['kind']): Promise<UploadedFile>
   evaluate(req: EvaluateRequest): Promise<Evaluation>
   listMyEvaluations(): Promise<EvaluationListItem[]>
@@ -164,7 +168,8 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       const { data, error } = await sb.auth.signUp({
         email,
         password,
-        options: { data: fields, emailRedirectTo: window.location.origin + window.location.pathname },
+        // consent_at: the sign-up form only submits after the privacy checkbox is ticked
+        options: { data: { ...fields, consent_at: new Date().toISOString() }, emailRedirectTo: window.location.origin + window.location.pathname },
       })
       if (error) throw error
       return !data.session
@@ -186,6 +191,29 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       const id = await uid()
       const { error } = await sb.from('profiles').update(fields).eq('id', id)
       if (error) throw error
+    },
+
+    async recordConsent() {
+      const { error } = await sb.auth.updateUser({ data: { consent_at: new Date().toISOString() } })
+      if (error) throw error
+    },
+
+    async deleteAccount() {
+      const id = await uid()
+      // Files go first, through the Storage API (the database does not delete storage files).
+      const clearFolder = async (bucket: string) => {
+        const { data } = await sb.storage.from(bucket).list(id, { limit: 1000 })
+        if (data?.length) await sb.storage.from(bucket).remove(data.map((f) => `${id}/${f.name}`))
+      }
+      await clearFolder(BUCKET)
+      await clearFolder(FORUM_BUCKET)
+      const { data: mine } = await sb.from('publication_comments').select('attachments').eq('author_id', id)
+      const media = (mine ?? []).flatMap((c) => ((c.attachments ?? []) as MediaFile[]).map((a) => a.path))
+      if (media.length) await sb.storage.from(MEDIA_BUCKET).remove(media)
+      // Then the account itself; profiles, evaluations, publications, comments and topics cascade.
+      const { error } = await sb.rpc('delete_my_account')
+      if (error) throw error
+      await sb.auth.signOut()
     },
 
     async uploadFile(file, kind) {

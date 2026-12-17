@@ -68,7 +68,8 @@ npm run dev
    и приватный бакет `project-uploads` (до 10 МБ на файл, только PDF/PNG/JPG/WEBP).
 3. Затем так же выполните [`supabase/migrations/0002_library.sql`](supabase/migrations/0002_library.sql) — таблицы и правила доступа Библиотеки,
    [`supabase/migrations/0003_discussion_media.sql`](supabase/migrations/0003_discussion_media.sql) — ответы и фото/видео в обсуждении,
-   и [`supabase/migrations/0004_forum.sql`](supabase/migrations/0004_forum.sql) — форум.
+   [`supabase/migrations/0004_forum.sql`](supabase/migrations/0004_forum.sql) — форум,
+   и [`supabase/migrations/0005_privacy_and_limits.sql`](supabase/migrations/0005_privacy_and_limits.sql) — удаление аккаунта и лимиты на заявки и комментарии.
 4. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
    (например `http://localhost:5173` и `https://<user>.github.io/<repo>/`).
 5. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
@@ -111,6 +112,7 @@ npx supabase functions deploy evaluate-project
 | `GEMINI_API_KEY` | — | ключ Google Gemini (обязателен) |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | модель; актуальный список — aistudio.google.com/docs/models (Google периодически отключает старые) |
 | `EVAL_DAILY_LIMIT` | `10` | проверок на пользователя за 24 часа (`0` — без лимита, админы без лимита) |
+| `EVAL_GLOBAL_DAILY_LIMIT` | `300` | проверок на весь сайт за 24 часа — защищает квоту Gemini от массы фейковых аккаунтов |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` и `SUPABASE_SERVICE_ROLE_KEY` Supabase передаёт в функцию сам.
 
@@ -154,6 +156,7 @@ supabase/
   migrations/0002_library.sql       Библиотека: публикации, заявки, комментарии и их правила доступа
   migrations/0003_discussion_media.sql  ответы в обсуждении, бакет comment-media для фото и видео
   migrations/0004_forum.sql         форум: темы, ответы, лучший ответ, модерация, бакет forum-media
+  migrations/0005_privacy_and_limits.sql  delete_my_account(), лимиты на заявки и комментарии
   functions/evaluate-project/       Edge Function: Gemini + правила оценки
     index.ts                        один файл: промпт судьи, JSON-схема, вызов Gemini, правила
 public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)
@@ -163,6 +166,21 @@ public/logo.png                     логотип ZHEZGUYS (logo-full.png — �
 
 Описание сезона для ИИ лежит в `SEASON_BRIEF` в `supabase/functions/evaluate-project/index.ts`.
 После правки задеплойте функцию заново (CLI или вставкой файла в редактор Supabase).
+
+## Безопасность
+
+- В коде и в истории репозитория нет секретных ключей. `VITE_SUPABASE_ANON_KEY` (publishable) публичен по задумке —
+  доступ к данным решают правила RLS в базе. Ключ Gemini и сервисный ключ Supabase живут только в секретах Edge Function.
+- Все таблицы закрыты RLS; оценки пишет только Edge Function (нельзя «нарисовать» себе 40/40 из браузера),
+  пользователь не может сделать себя админом. Файлы — в приватных бакетах, ссылки временные.
+- Лимиты: 10 ИИ-проверок на пользователя и 300 на весь сайт в сутки, 5 тем форума в день, 30 ответов и 60 комментариев в час,
+  20 заявок на доступ в день.
+- Сборка добавляет Content Security Policy: браузер не выполнит чужой скрипт и не отправит данные на посторонний сервер.
+- При регистрации нужно согласие с политикой конфиденциальности (`#/privacy`); в профиле есть «Удалить мой аккаунт».
+- Рекомендуется: 2FA на GitHub, Supabase и Google; минимальная длина пароля 8 в Supabase → Authentication;
+  проверка Supabase → Advisors; капча Cloudflare Turnstile, если начнут массово регистрировать ботов.
+
+Код защищён лицензией «All rights reserved» (см. [LICENSE](LICENSE)).
 
 ## Важно знать
 

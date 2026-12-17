@@ -123,7 +123,7 @@ export function EvaluatePage() {
     } catch (err) {
       const code = (err as { code?: string }).code
       const msg = err instanceof Error ? err.message : String(err)
-      setError(code === 'daily_limit' ? t.evaluate.errLimit : fmt(t.evaluate.errGeneric, { msg }))
+      setError(code === 'daily_limit' ? t.evaluate.errLimit : code === 'global_limit' ? t.evaluate.errGlobalLimit : fmt(t.evaluate.errGeneric, { msg }))
       setPhase({ kind: 'form' })
     }
   }

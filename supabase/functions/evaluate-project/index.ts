@@ -171,6 +171,8 @@ export const RESPONSE_SCHEMA = {
 const GEMINI_API_KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
 const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.8-flash'
 const DAILY_LIMIT = Number(Deno.env.get('EVAL_DAILY_LIMIT') ?? '10')
+// Site-wide cap per 24 h, so mass-created accounts cannot burn the whole Gemini quota.
+const GLOBAL_DAILY_LIMIT = Number(Deno.env.get('EVAL_GLOBAL_DAILY_LIMIT') ?? '300')
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -383,11 +385,17 @@ Deno.serve(async (req) => {
   const { data: profile } = await admin.from('profiles').select('*').eq('id', user.id).maybeSingle()
   if (!profile?.team_name) return fail(400, 'Complete your team profile first', 'profile')
 
-  // Daily limit protects the Gemini quota. Admins are not limited.
-  if (!profile.is_admin && DAILY_LIMIT > 0) {
+  // Limits protect the Gemini quota and are checked before Gemini is called. Admins are not limited.
+  if (!profile.is_admin) {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
-    const { count } = await admin.from('evaluations').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since)
-    if ((count ?? 0) >= DAILY_LIMIT) return fail(429, `Daily limit of ${DAILY_LIMIT} evaluations reached`, 'daily_limit')
+    if (DAILY_LIMIT > 0) {
+      const { count } = await admin.from('evaluations').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since)
+      if ((count ?? 0) >= DAILY_LIMIT) return fail(429, `Daily limit of ${DAILY_LIMIT} evaluations reached`, 'daily_limit')
+    }
+    if (GLOBAL_DAILY_LIMIT > 0) {
+      const { count } = await admin.from('evaluations').select('id', { count: 'exact', head: true }).gte('created_at', since)
+      if ((count ?? 0) >= GLOBAL_DAILY_LIMIT) return fail(429, 'The site has reached its daily evaluation limit', 'global_limit')
+    }
   }
 
   let body: Body

@@ -16,6 +16,7 @@ import { LibraryPage } from './pages/Library'
 import { RequestsPage } from './pages/Requests'
 import { ForumPage } from './pages/Forum'
 import { TopicPage } from './pages/Topic'
+import { PrivacyPage } from './pages/Privacy'
 
 /** Requires a signed-in user with a complete team profile. */
 function RequireProfile({ children }: { children: ReactNode }) {
@@ -47,6 +48,7 @@ export function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/judge" element={<JudgePage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/profile" element={<RequireUser><ProfilePage /></RequireUser>} />
                 <Route path="/evaluate" element={<RequireProfile><EvaluatePage /></RequireProfile>} />
                 <Route path="/result/:id" element={<RequireUser><ResultPage /></RequireUser>} />

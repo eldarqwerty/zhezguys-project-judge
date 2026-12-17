@@ -142,6 +142,14 @@ export const demoBackend: Backend = {
     localStorage.removeItem(K.profile)
     emit()
   },
+  async recordConsent() {
+    const p = read<Profile | null>(K.profile, null)
+    if (p) write(K.profile, { ...p, consent_at: new Date().toISOString() })
+  },
+  async deleteAccount() {
+    Object.values(K).forEach((k) => localStorage.removeItem(k))
+    emit()
+  },
   async updateProfile(fields) {
     const p = read<Profile | null>(K.profile, null)
     if (p) write(K.profile, { ...p, ...fields })

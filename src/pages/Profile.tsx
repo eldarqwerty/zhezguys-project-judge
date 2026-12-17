@@ -5,6 +5,8 @@ import { profileComplete, useAuth } from '../context/auth'
 import { backend, type ProfileFields } from '../lib/backend'
 import { Page } from '../components/Layout'
 import { ProfileFieldsForm, emptyProfileFields } from '../components/ProfileFieldsForm'
+import { ConsentCheckbox } from '../components/Consent'
+import { Trash2 } from 'lucide-react'
 
 export function ProfilePage() {
   const { t } = useI18n()
@@ -15,6 +17,8 @@ export function ProfilePage() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const incomplete = !profileComplete(profile)
+  const [consent, setConsent] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (profile) {
@@ -30,9 +34,12 @@ export function ProfilePage() {
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
+    // First-time profiles (e.g. after Google sign-in) have not agreed to the policy yet.
+    if (incomplete && !consent) return setMsg({ ok: false, text: t.auth.consentRequired })
     setBusy(true)
     setMsg(null)
     try {
+      if (incomplete) await backend.recordConsent()
       await backend.updateProfile({ ...fields, team_number: fields.team_number?.trim() || null })
       await refresh()
       if (from) navigate(from, { replace: true })
@@ -50,9 +57,36 @@ export function ProfilePage() {
       <p className="mt-2 text-muted">{incomplete ? t.profile.completeText : profile?.email}</p>
       <form onSubmit={save} className="mt-8 space-y-5">
         <ProfileFieldsForm value={fields} onChange={setFields} />
+        {incomplete && <ConsentCheckbox checked={consent} onChange={setConsent} />}
         {msg && <p className={`text-[15px] ${msg.ok ? 'text-glow' : 'text-signal'}`} role="status">{msg.text}</p>}
         <button className="btn-primary w-full py-3" disabled={busy}>{busy ? t.common.loading : t.profile.save}</button>
       </form>
+
+      {!incomplete && (
+        <section className="mt-16 border-t border-line pt-6">
+          <h2 className="text-[19px] font-bold">{t.profile.deleteTitle}</h2>
+          <p className="mt-1.5 max-w-[60ch] text-muted">{t.profile.deleteText}</p>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={async () => {
+              if (!confirm(t.profile.deleteConfirm)) return
+              setDeleting(true)
+              try {
+                await backend.deleteAccount()
+                await refresh()
+                navigate('/', { replace: true })
+              } catch (err) {
+                setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) })
+                setDeleting(false)
+              }
+            }}
+            className="btn-ghost mt-4 border-signal/50 text-signal hover:bg-signal/10"
+          >
+            <Trash2 size={17} />{deleting ? t.common.loading : t.profile.deleteButton}
+          </button>
+        </section>
+      )}
     </Page>
   )
 }

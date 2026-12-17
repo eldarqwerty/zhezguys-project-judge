@@ -7,6 +7,7 @@ export const en = {
     footer: 'Created & Maintained by Team ZHEZGUYS • FLLC Robotics Kazakhstan • Season BIOGLOW 2026–2027',
     demo: 'Demo mode: Supabase is not configured. Data stays in this browser and evaluations return a sample report.',
     instagram: "Our Instagram",
+    privacy: "Privacy",
   },
   nav: {
     evaluate: 'Evaluate',
@@ -61,6 +62,10 @@ export const en = {
     submitSignUp: 'Create account',
     checkEmail: 'Account created. Confirm your email from the letter we sent, then sign in.',
     why: 'An account keeps your evaluation history, so you can track how the project improves before the tournament.',
+    consent: "I agree to the processing of my data under the {link}.",
+    consentLink: "privacy policy",
+    consentRequired: "Tick the consent box to continue.",
+    minorNote: "Under 18? Register with the permission of a parent or your coach.",
     or: 'or',
   },
   profile: {
@@ -68,6 +73,10 @@ export const en = {
     completeTitle: 'Finish your team profile',
     completeText: 'We need your team and city before the first evaluation.',
     save: 'Save profile',
+    deleteTitle: "Delete account",
+    deleteText: "This deletes your account, evaluations, Library publications, access requests, comments, forum posts and uploaded files. It cannot be undone.",
+    deleteButton: "Delete my account",
+    deleteConfirm: "Delete the account and all its data? This cannot be undone.",
     saved: 'Profile saved',
   },
   evaluate: {
@@ -114,6 +123,7 @@ export const en = {
     errTooMany: 'Too many files: {max} at most.',
     errLimit: 'Daily limit reached. Try again tomorrow.',
     errGeneric: 'The evaluation failed: {msg}',
+    errGlobalLimit: "The site has used up today’s AI evaluations. Try again tomorrow.",
     tipsTitle: "While you wait",
     tips: [
       "Exceeds (4) is only given with a written reason: what exactly the team did beyond Accomplished.",
@@ -313,6 +323,20 @@ export const en = {
     deleteTopic: 'Delete topic',
     deleteConfirm: 'Delete this topic with all answers?',
     notFound: 'This topic does not exist or was hidden.',
+  },
+  privacy: {
+    title: "Privacy",
+    intro: "A short, plain description of what this site stores and why. The site is made by team ZHEZGUYS for FIRST LEGO League Challenge teams.",
+    sections: [
+      { h: "What we store", p: "Your name, email, team name and number, city and role. Project materials you send for evaluation: texts, PDF files, photos and videos. AI reports. Library publications, access requests, comments and forum posts." },
+      { h: "Why", p: "To evaluate projects, keep your evaluation history, and let teams share projects and talk to each other. We do not sell data and do not use it for advertising." },
+      { h: "Who sees it", p: "Your evaluations are visible to you and to ZHEZGUYS admins. A project you publish in the Library shows a short card to signed-in users; the full report opens only for teams whose request you accept. Forum posts are visible to all signed-in users." },
+      { h: "Where it is processed", p: "Data is stored in Supabase (database and file storage). When you run an evaluation, the project texts and files are sent to Google Gemini to produce the report. Do not put other people’s personal data into project materials." },
+      { h: "How long", p: "As long as your account exists. You can delete a single publication, comment or forum post at any time." },
+      { h: "How to delete everything", p: "Profile → “Delete my account”. This removes the account and everything linked to it, including uploaded files." },
+      { h: "Participants under 18", p: "FLL Challenge participants are usually 9–16 years old. Please register with the permission of a parent or your coach." },
+      { h: "Contact", p: "Questions or a request to delete data: write to us on Instagram @first.zhezguys." },
+    ],
   },
   common: {
     loading: 'Loading…',
