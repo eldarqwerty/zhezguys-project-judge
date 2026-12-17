@@ -5,6 +5,7 @@ import { LANGS, useI18n } from '../i18n'
 import { useTheme } from '../context/theme'
 import { useAuth } from '../context/auth'
 import { backend } from '../lib/backend'
+import { REQUESTS_CHANGED } from '../lib/events'
 import { Logo } from './Logo'
 
 export const ROBOT_GAME_URL = 'https://aminowm.github.io/Zhezguys.LQR/'
@@ -52,14 +53,42 @@ function Header() {
   const navigate = useNavigate()
   const location = useLocation()
   const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(0)
   useEffect(() => setOpen(false), [location.pathname])
 
-  const links = [
+  // Number of access requests waiting for this team's answer
+  useEffect(() => {
+    if (!profile) return setPending(0)
+    let alive = true
+    const refresh = () =>
+      backend.incomingRequests()
+        .then((r) => alive && setPending(r.filter((x) => x.status === 'pending').length))
+        .catch(() => {})
+    refresh()
+    const timer = setInterval(refresh, 60_000)
+    window.addEventListener(REQUESTS_CHANGED, refresh)
+    return () => {
+      alive = false
+      clearInterval(timer)
+      window.removeEventListener(REQUESTS_CHANGED, refresh)
+    }
+  }, [profile, location.pathname])
+
+  const links: { to: string; label: string; badge?: number }[] = [
     { to: '/evaluate', label: t.nav.evaluate },
     { to: '/judge', label: t.nav.judge },
-    ...(profile ? [{ to: '/my', label: t.nav.my }] : []),
+    ...(profile
+      ? [
+          { to: '/library', label: t.library.nav },
+          { to: '/requests', label: t.library.requestsNav, badge: pending },
+          { to: '/my', label: t.nav.my },
+        ]
+      : []),
     ...(profile?.is_admin ? [{ to: '/admin', label: t.nav.admin }] : []),
   ]
+
+  const Badge = ({ n }: { n?: number }) =>
+    n ? <span className="num ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-signal px-1.5 text-[12px] font-bold leading-5 text-white">{n}</span> : null
 
   const signOut = async () => {
     await backend.signOut()
@@ -99,10 +128,11 @@ function Header() {
       </div>
 
       {/* Desktop navigation */}
-      <nav className="mx-auto mt-2 hidden max-w-6xl items-center gap-6 px-6 md:flex">
+      <nav className="mx-auto mt-2 hidden max-w-6xl items-center gap-5 px-6 md:flex">
         {links.map((l) => (
           <NavLink key={l.to} to={l.to} className={linkCls}>
             {l.label}
+            <Badge n={l.badge} />
           </NavLink>
         ))}
         <a href={ROBOT_GAME_URL} target="_blank" rel="noopener" className="py-3 text-[15px] font-medium text-white/75 hover:text-white">
@@ -134,6 +164,7 @@ function Header() {
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} className={({ isActive }) => `border-b border-white/10 py-3 text-base ${isActive ? 'font-semibold text-white' : 'text-white/80'}`}>
                 {l.label}
+                <Badge n={l.badge} />
               </NavLink>
             ))}
             <a href={ROBOT_GAME_URL} target="_blank" rel="noopener" className="border-b border-white/10 py-3 text-base text-white/80">

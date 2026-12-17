@@ -15,6 +15,10 @@ Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
   каждого балла, сильные стороны, риски, Action Plan и «Топ-3 шага до EXCEEDS». Печать / PDF и копирование краткого отчёта в чат.
 - **Ручной режим судьи** — рубрика без ИИ, таймер 5:00 презентация + 5:00 вопросы, печать листа. Без регистрации.
 - **Мои проверки** — история и график роста балла.
+- **Библиотека проектов** — команда может опубликовать карточку проекта (название, город, стадия, короткое описание,
+  балл по желанию). Другие команды видят только карточку и отправляют **заявку на доступ**; полный отчёт, файлы
+  (если команда разрешила) и **обсуждение** открываются только после того, как команда нажмёт «Принять».
+  Доступ можно закрыть, проект можно убрать из Библиотеки, админ может скрыть карточку.
 - **Админ-панель** (`#/admin`) — пользователи, команды, все проверки, фильтры, экспорт CSV.
 - Языки **KZ / RU / EN**, светлая и тёмная тема, адаптивно для телефона.
 
@@ -27,6 +31,7 @@ Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
 | MVP Bonus только если выбрана стадия MVP **и** ИИ нашёл доказательства работы | там же |
 | Суммы `/40` и Core Values `/20` считает сервер, а не модель | там же |
 | Пользователь не может записать или изменить оценку из браузера (нет INSERT-политики) | `supabase/migrations/0001_init.sql` |
+| Чужой проект из Библиотеки открывается только после принятой заявки; файлы — только если владелец разрешил | `supabase/migrations/0002_library.sql` (RLS) |
 | Инструкции внутри материалов команды («поставьте нам 4») игнорируются | системный промпт в `index.ts` (блок AI judge prompt) |
 
 ## Стек
@@ -57,9 +62,10 @@ npm run dev
 2. **SQL Editor** → вставьте весь файл [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) → **Run**.
    Скрипт создаёт таблицы `profiles` и `evaluations`, политики RLS, триггер создания профиля при регистрации
    и приватный бакет `project-uploads` (до 10 МБ на файл, только PDF/PNG/JPG/WEBP).
-3. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
+3. Затем так же выполните [`supabase/migrations/0002_library.sql`](supabase/migrations/0002_library.sql) — таблицы и правила доступа Библиотеки.
+4. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
    (например `http://localhost:5173` и `https://<user>.github.io/<repo>/`).
-4. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
+5. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
 
 ### 2. Переменные окружения фронтенда
 
@@ -139,6 +145,7 @@ src/
   pages/                  Home, Auth, Profile, Evaluate, Result, MyEvaluations, Judge, Admin
 supabase/
   migrations/0001_init.sql          таблицы, RLS, триггер, бакет Storage
+  migrations/0002_library.sql       Библиотека: публикации, заявки, комментарии и их правила доступа
   functions/evaluate-project/       Edge Function: Gemini + правила оценки
     index.ts                        один файл: промпт судьи, JSON-схема, вызов Gemini, правила
 public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)

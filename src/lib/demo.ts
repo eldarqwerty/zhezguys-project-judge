@@ -1,10 +1,10 @@
 // Demo backend: used only when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not set.
 // Everything lives in localStorage, and "evaluation" returns a clearly marked sample report.
 import type { Backend, ProfileFields } from './backend'
-import type { AiFeedback, Evaluation, Profile, RubricScores } from './types'
+import type { AccessRequest, AiFeedback, Evaluation, Profile, PubComment, Publication, RubricScores } from './types'
 import { totals } from './rubric'
 
-const K = { profile: 'zg-demo-profile', evals: 'zg-demo-evals', files: 'zg-demo-files' }
+const K = { profile: 'zg-demo-profile', evals: 'zg-demo-evals', files: 'zg-demo-files', pubs: 'zg-demo-pubs', reqs: 'zg-demo-reqs', comments: 'zg-demo-comments' }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
@@ -54,6 +54,27 @@ const SAMPLE_FEEDBACK: AiFeedback = {
     'Получить письменный отзыв эколога или сотрудника водоканала',
   ],
   model: 'sample',
+}
+
+
+// Sample cards from made-up teams, so the Library is not empty in demo mode.
+const demoPub = (n: number, team: string, city: string, title: string, pitch: string, stage: Publication['project_stage'], score: number | null): Publication => ({
+  id: `demo-pub-${n}`, evaluation_id: `demo-eval-${n}`, owner_id: `demo-owner-${n}`, team_name: team, team_number: null,
+  city_region: city, project_title: title, project_stage: stage, theme_match: 'aligned', is_local_impact: n !== 2,
+  pitch, show_score: score !== null, total_score: score, share_files: false, is_hidden: false,
+  created_at: new Date(Date.now() - n * 86400000).toISOString(),
+})
+const SEED_PUBS: Publication[] = [
+  demoPub(1, 'Demo Team Saryarka', 'Караганда', 'Air Twig', 'Сеть дешёвых датчиков PM2.5 на школьных окнах и карта пыли для района.', 'prototype', 27),
+  demoPub(2, 'Demo Team Aqbota', 'Алматы', 'Bee Corridor', 'Цветочные полосы вдоль дорог, чтобы дикие пчёлы могли перелетать между парками.', 'concept', null),
+  demoPub(3, 'Demo Team Ertis', 'Павлодар', 'Fish Pass Lite', 'Лёгкий рыбоход из пластиковых модулей для малых плотин на притоках Иртыша.', 'mvp', 31),
+]
+const myId = () => read<Profile | null>(K.profile, null)?.id ?? 'demo-user'
+const pubs = () => read<Publication[]>(K.pubs, SEED_PUBS)
+const reqs = () => read<AccessRequest[]>(K.reqs, [])
+const withPub = (r: AccessRequest): AccessRequest => {
+  const p = pubs().find((x) => x.id === r.publication_id)
+  return { ...r, publication: p ? { id: p.id, project_title: p.project_title, team_name: p.team_name, evaluation_id: p.evaluation_id } : null }
 }
 
 export const demoBackend: Backend = {
@@ -138,5 +159,79 @@ export const demoBackend: Backend = {
   },
   async adminEvaluations() {
     return read<Evaluation[]>(K.evals, [])
+  },
+
+  // ---------- Project Library (demo) ----------
+  async listLibrary() {
+    return pubs().filter((p) => !p.is_hidden || p.owner_id === myId())
+  },
+  async publicationForEvaluation(evaluationId) {
+    return pubs().find((p) => p.evaluation_id === evaluationId) ?? null
+  },
+  async publish(evaluationId, settings) {
+    const ev = read<Evaluation[]>(K.evals, []).find((e) => e.id === evaluationId)
+    const me = read<Profile | null>(K.profile, null)
+    if (!ev || !me) throw new Error('Evaluation not found')
+    const pub: Publication = {
+      id: crypto.randomUUID(), evaluation_id: ev.id, owner_id: me.id, team_name: ev.team_name, team_number: ev.team_number,
+      city_region: me.city_region, project_title: ev.project_title, project_stage: ev.project_stage, theme_match: ev.theme_match,
+      is_local_impact: ev.is_local_impact, ...settings, total_score: settings.show_score ? ev.total_score : null,
+      is_hidden: false, created_at: new Date().toISOString(),
+    }
+    write(K.pubs, [pub, ...pubs()])
+    // Simulate another team asking for access, so the Requests page can be tried out.
+    write(K.reqs, [{
+      id: crypto.randomUUID(), publication_id: pub.id, requester_id: 'demo-owner-1', requester_name: 'Aruzhan',
+      requester_team: 'Demo Team Saryarka', requester_city: 'Караганда',
+      message: 'Мы тоже работаем с пылью. Можно посмотреть, как вы сделали полив?', status: 'pending',
+      created_at: new Date().toISOString(), decided_at: null,
+    }, ...reqs()])
+    return pub
+  },
+  async updatePublication(id, patch) {
+    write(K.pubs, pubs().map((p) => {
+      if (p.id !== id) return p
+      const next = { ...p, ...patch }
+      const ev = read<Evaluation[]>(K.evals, []).find((e) => e.id === p.evaluation_id)
+      return { ...next, total_score: next.show_score ? ev?.total_score ?? p.total_score : null }
+    }))
+  },
+  async unpublish(id) {
+    write(K.pubs, pubs().filter((p) => p.id !== id))
+    write(K.reqs, reqs().filter((r) => r.publication_id !== id))
+  },
+  async myRequests() {
+    return reqs().filter((r) => r.requester_id === myId()).map(withPub)
+  },
+  async incomingRequests() {
+    const mine = new Set(pubs().filter((p) => p.owner_id === myId()).map((p) => p.id))
+    return reqs().filter((r) => mine.has(r.publication_id)).map(withPub)
+  },
+  async requestAccess(publicationId, message) {
+    const me = read<Profile | null>(K.profile, null)
+    write(K.reqs, [{
+      id: crypto.randomUUID(), publication_id: publicationId, requester_id: myId(), requester_name: me?.full_name ?? '',
+      requester_team: me?.team_name ?? '', requester_city: me?.city_region ?? '', message, status: 'pending',
+      created_at: new Date().toISOString(), decided_at: null,
+    }, ...reqs()])
+  },
+  async cancelRequest(id) {
+    write(K.reqs, reqs().filter((r) => r.id !== id))
+  },
+  async decideRequest(id, status) {
+    write(K.reqs, reqs().map((r) => (r.id === id ? { ...r, status, decided_at: new Date().toISOString() } : r)))
+  },
+  async listComments(publicationId) {
+    return read<PubComment[]>(K.comments, []).filter((c) => c.publication_id === publicationId)
+  },
+  async addComment(publicationId, body) {
+    const me = read<Profile | null>(K.profile, null)
+    write(K.comments, [...read<PubComment[]>(K.comments, []), {
+      id: crypto.randomUUID(), publication_id: publicationId, author_id: myId(), author_name: me?.full_name ?? '',
+      author_team: me?.team_name ?? '', body, created_at: new Date().toISOString(),
+    }])
+  },
+  async deleteComment(id) {
+    write(K.comments, read<PubComment[]>(K.comments, []).filter((c) => c.id !== id))
   },
 }

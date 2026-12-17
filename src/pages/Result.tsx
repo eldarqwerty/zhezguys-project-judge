@@ -12,6 +12,10 @@ import { RubricSheet } from '../components/RubricSheet'
 import { Radar } from '../components/Radar'
 import { LocalBadge, StageBadge, ThemeBadge } from '../components/Badges'
 import { CoreValuesMark } from '../components/CoreValuesMark'
+import { PublishPanel } from '../components/PublishPanel'
+import { Comments } from '../components/Comments'
+import { useAuth } from '../context/auth'
+import type { Publication } from '../lib/types'
 
 const dateFmt = (iso: string, lang: string) =>
   new Date(iso).toLocaleString(lang === 'kk' ? 'kk-KZ' : lang === 'ru' ? 'ru-RU' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })
@@ -94,10 +98,13 @@ export function ResultPage() {
   const [ev, setEv] = useState<Evaluation | null | undefined>(undefined)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+  const { profile } = useAuth()
+  const [pub, setPub] = useState<Publication | null>(null)
 
   useEffect(() => {
     if (!id) return
     backend.getEvaluation(id).then(setEv).catch((e) => { setError(String(e.message ?? e)); setEv(null) })
+    backend.publicationForEvaluation(id).then(setPub).catch(() => setPub(null))
   }, [id])
 
   if (ev === undefined) return <Page><Spinner label={t.common.loading} /></Page>
@@ -105,6 +112,9 @@ export function ResultPage() {
 
   const f = ev.ai_feedback
   const byCat = totals(ev.rubric_scores).byCategory
+  const isOwner = ev.user_id === profile?.id
+  // Accepted teams see files only if the owner chose to share them (the database enforces the same rule).
+  const filesVisible = isOwner || !!profile?.is_admin || !!pub?.share_files
   const copy = async () => {
     await navigator.clipboard.writeText(shortReport(ev, t))
     setCopied(true)
@@ -113,6 +123,11 @@ export function ResultPage() {
 
   return (
     <Page>
+      {!isOwner && pub && (
+        <p className="no-print mb-6 rounded-md border border-royal/30 bg-l2/30 px-3 py-2 text-[15px] dark:border-l3/40 dark:bg-l3/10">
+          {fmt(t.library.sharedBy, { team: pub.team_name })}
+        </p>
+      )}
       {f.demo && (
         <p className="no-print mb-6 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-[15px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">{t.result.sample}</p>
       )}
@@ -253,14 +268,17 @@ export function ResultPage() {
       {ev.file_urls?.length > 0 && (
         <section className="no-print mt-12">
           <h2 className="mb-3 text-[19px] font-bold">{t.result.files}</h2>
-          <FileList files={ev.file_urls} />
+          {filesVisible ? <FileList files={ev.file_urls} /> : <p className="text-muted">{t.library.filesNotShared}</p>}
         </section>
       )}
+
+      {isOwner && <PublishPanel evaluationId={ev.id} pub={pub} onChange={setPub} />}
+      {pub && <Comments pub={pub} />}
 
       <div className="no-print mt-12 flex flex-wrap gap-3 border-t border-line pt-6">
         <button onClick={() => window.print()} className="btn-primary"><Printer size={18} />{t.result.print}</button>
         <button onClick={copy} className="btn-ghost"><Copy size={18} />{copied ? t.result.copied : t.result.copy}</button>
-        <Link to="/evaluate" className="btn-ghost">{t.result.newEval}</Link>
+        {isOwner && <Link to="/evaluate" className="btn-ghost">{t.result.newEval}</Link>}
       </div>
 
       <p className="print-only mt-10 border-t border-line pt-3 text-[9pt] text-muted">

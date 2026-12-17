@@ -1,5 +1,16 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { EvaluateRequest, Evaluation, EvaluationListItem, Profile, UploadedFile } from './types'
+import type {
+  AccessRequest,
+  EvaluateRequest,
+  Evaluation,
+  EvaluationListItem,
+  Profile,
+  PubComment,
+  Publication,
+  PublicationSettings,
+  RequestStatus,
+  UploadedFile,
+} from './types'
 import { demoBackend } from './demo'
 
 export type ProfileFields = Pick<Profile, 'full_name' | 'team_name' | 'team_number' | 'city_region' | 'role'>
@@ -26,6 +37,23 @@ export interface Backend {
   fileUrl(path: string): Promise<string>
   adminProfiles(): Promise<AdminProfileRow[]>
   adminEvaluations(): Promise<EvaluationListItem[]>
+
+  // Project Library
+  listLibrary(): Promise<Publication[]>
+  publicationForEvaluation(evaluationId: string): Promise<Publication | null>
+  publish(evaluationId: string, settings: PublicationSettings): Promise<Publication>
+  updatePublication(id: string, patch: Partial<PublicationSettings> & { is_hidden?: boolean }): Promise<void>
+  unpublish(id: string): Promise<void>
+  /** Requests I sent, with their publication */
+  myRequests(): Promise<AccessRequest[]>
+  /** Requests other teams sent to my publications */
+  incomingRequests(): Promise<AccessRequest[]>
+  requestAccess(publicationId: string, message: string): Promise<void>
+  cancelRequest(id: string): Promise<void>
+  decideRequest(id: string, status: RequestStatus): Promise<void>
+  listComments(publicationId: string): Promise<PubComment[]>
+  addComment(publicationId: string, body: string): Promise<void>
+  deleteComment(id: string): Promise<void>
 }
 
 const LIST_COLUMNS =
@@ -179,6 +207,101 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       const { data, error } = await sb.from('evaluations').select(LIST_COLUMNS).order('created_at', { ascending: false })
       if (error) throw error
       return (data ?? []) as EvaluationListItem[]
+    },
+
+    // ---------- Project Library ----------
+    async listLibrary() {
+      const { data, error } = await sb.from('publications').select('*').order('created_at', { ascending: false })
+      if (error) throw error
+      return (data ?? []) as Publication[]
+    },
+
+    async publicationForEvaluation(evaluationId) {
+      const { data, error } = await sb.from('publications').select('*').eq('evaluation_id', evaluationId).maybeSingle()
+      if (error) throw error
+      return data as Publication | null
+    },
+
+    async publish(evaluationId, settings) {
+      // Team, city, title and score are filled in by a database trigger, not trusted from here.
+      const { data, error } = await sb
+        .from('publications')
+        .insert({ evaluation_id: evaluationId, ...settings })
+        .select('*')
+        .single()
+      if (error) throw error
+      return data as Publication
+    },
+
+    async updatePublication(id, patch) {
+      const { error } = await sb.from('publications').update(patch).eq('id', id)
+      if (error) throw error
+    },
+
+    async unpublish(id) {
+      const { error } = await sb.from('publications').delete().eq('id', id)
+      if (error) throw error
+    },
+
+    async myRequests() {
+      const id = await uid()
+      const { data, error } = await sb
+        .from('access_requests')
+        .select('*, publication:publications(id,project_title,team_name,evaluation_id)')
+        .eq('requester_id', id)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return (data ?? []) as AccessRequest[]
+    },
+
+    async incomingRequests() {
+      const id = await uid()
+      const { data: mine, error: e1 } = await sb.from('publications').select('id').eq('owner_id', id)
+      if (e1) throw e1
+      const ids = (mine ?? []).map((p) => p.id)
+      if (!ids.length) return []
+      const { data, error } = await sb
+        .from('access_requests')
+        .select('*, publication:publications(id,project_title,team_name,evaluation_id)')
+        .in('publication_id', ids)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      return (data ?? []) as AccessRequest[]
+    },
+
+    async requestAccess(publicationId, message) {
+      const { error } = await sb.from('access_requests').insert({ publication_id: publicationId, message })
+      if (error) throw error
+    },
+
+    async cancelRequest(id) {
+      const { error } = await sb.from('access_requests').delete().eq('id', id)
+      if (error) throw error
+    },
+
+    async decideRequest(id, status) {
+      const { error } = await sb.from('access_requests').update({ status }).eq('id', id)
+      if (error) throw error
+    },
+
+    async listComments(publicationId) {
+      const { data, error } = await sb
+        .from('publication_comments')
+        .select('*')
+        .eq('publication_id', publicationId)
+        .order('created_at', { ascending: true })
+      if (error) throw error
+      return (data ?? []) as PubComment[]
+    },
+
+    async addComment(publicationId, body) {
+      const { error } = await sb.from('publication_comments').insert({ publication_id: publicationId, body })
+      if (error) throw error
+    },
+
+    async deleteComment(id) {
+      const { error } = await sb.from('publication_comments').delete().eq('id', id)
+      if (error) throw error
     },
   }
 }

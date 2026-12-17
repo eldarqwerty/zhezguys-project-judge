@@ -120,3 +120,51 @@ export interface EvaluateRequest {
   files: UploadedFile[]
   language: Lang
 }
+
+// ---------- Project Library ----------
+export interface Publication {
+  id: string
+  evaluation_id: string
+  owner_id: string
+  team_name: string
+  team_number: string | null
+  city_region: string
+  project_title: string
+  project_stage: ProjectStage
+  theme_match: ThemeMatch
+  is_local_impact: boolean
+  pitch: string
+  show_score: boolean
+  total_score: number | null
+  share_files: boolean
+  is_hidden: boolean
+  created_at: string
+}
+
+export type PublicationSettings = Pick<Publication, 'pitch' | 'show_score' | 'share_files'>
+
+export type RequestStatus = 'pending' | 'approved' | 'declined'
+
+export interface AccessRequest {
+  id: string
+  publication_id: string
+  requester_id: string
+  requester_name: string
+  requester_team: string
+  requester_city: string
+  message: string
+  status: RequestStatus
+  created_at: string
+  decided_at: string | null
+  publication?: Pick<Publication, 'id' | 'project_title' | 'team_name' | 'evaluation_id'> | null
+}
+
+export interface PubComment {
+  id: string
+  publication_id: string
+  author_id: string
+  author_name: string
+  author_team: string
+  body: string
+  created_at: string
+}

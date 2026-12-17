@@ -12,6 +12,8 @@ import { ResultPage } from './pages/Result'
 import { MyEvaluationsPage } from './pages/MyEvaluations'
 import { JudgePage } from './pages/Judge'
 import { AdminPage } from './pages/Admin'
+import { LibraryPage } from './pages/Library'
+import { RequestsPage } from './pages/Requests'
 
 /** Requires a signed-in user with a complete team profile. */
 function RequireProfile({ children }: { children: ReactNode }) {
@@ -48,6 +50,8 @@ export function App() {
                 <Route path="/result/:id" element={<RequireUser><ResultPage /></RequireUser>} />
                 <Route path="/my" element={<RequireUser><MyEvaluationsPage /></RequireUser>} />
                 <Route path="/admin" element={<RequireUser><AdminPage /></RequireUser>} />
+                <Route path="/library" element={<RequireProfile><LibraryPage /></RequireProfile>} />
+                <Route path="/requests" element={<RequireProfile><RequestsPage /></RequireProfile>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Layout>
