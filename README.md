@@ -33,7 +33,7 @@ Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
 
 - Frontend: React 19 + TypeScript + Vite + Tailwind CSS 4, роутинг через hash (`#/...`) — работает на GitHub Pages без настроек.
 - Backend: Supabase (Auth, PostgreSQL + RLS, Storage, Edge Functions на Deno).
-- ИИ: Google Gemini (`gemini-2.5-flash` по умолчанию, можно `gemini-2.5-pro`) с `responseMimeType: "application/json"` и строгой JSON-схемой.
+- ИИ: Google Gemini (`gemini-3.8-flash` по умолчанию; модели 2.5 для новых ключей отключены) с `responseMimeType: "application/json"` и строгой JSON-схемой.
   Ключ хранится только в секретах Edge Function.
 
 ## Запуск
@@ -84,7 +84,7 @@ npx supabase link --project-ref <ваш-project-ref>
 ```
 
 ```bash
-npx supabase secrets set GEMINI_API_KEY=<ключ> GEMINI_MODEL=gemini-2.5-flash EVAL_DAILY_LIMIT=10
+npx supabase secrets set GEMINI_API_KEY=<ключ> GEMINI_MODEL=gemini-3.8-flash EVAL_DAILY_LIMIT=10
 ```
 
 ```bash
@@ -97,7 +97,7 @@ npx supabase functions deploy evaluate-project
 | Секрет функции | По умолчанию | Что делает |
 |---|---|---|
 | `GEMINI_API_KEY` | — | ключ Google Gemini (обязателен) |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | модель; `gemini-2.5-pro` строже, но медленнее и дороже |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | модель; актуальный список — aistudio.google.com/docs/models (Google периодически отключает старые) |
 | `EVAL_DAILY_LIMIT` | `10` | проверок на пользователя за 24 часа (`0` — без лимита, админы без лимита) |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` и `SUPABASE_SERVICE_ROLE_KEY` Supabase передаёт в функцию сам.
