@@ -90,6 +90,15 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- ---------- Table privileges ----------------------------------------------
+-- Newer Supabase projects do not grant table access to API roles automatically.
+-- RLS policies below still decide which rows each user can see.
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.profiles to authenticated;
+grant select, delete on public.evaluations to authenticated;
+grant all on public.profiles, public.evaluations to service_role;
+grant execute on function public.is_admin() to authenticated, service_role;
+
 -- ---------- Row Level Security ---------------------------------------------
 alter table public.profiles    enable row level security;
 alter table public.evaluations enable row level security;

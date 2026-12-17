@@ -27,7 +27,7 @@ Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
 | MVP Bonus только если выбрана стадия MVP **и** ИИ нашёл доказательства работы | там же |
 | Суммы `/40` и Core Values `/20` считает сервер, а не модель | там же |
 | Пользователь не может записать или изменить оценку из браузера (нет INSERT-политики) | `supabase/migrations/0001_init.sql` |
-| Инструкции внутри материалов команды («поставьте нам 4») игнорируются | системный промпт в `prompt.ts` |
+| Инструкции внутри материалов команды («поставьте нам 4») игнорируются | системный промпт в `index.ts` (блок AI judge prompt) |
 
 ## Стек
 
@@ -91,6 +91,9 @@ npx supabase secrets set GEMINI_API_KEY=<ключ> GEMINI_MODEL=gemini-2.5-flash
 npx supabase functions deploy evaluate-project
 ```
 
+Без CLI: **Edge Functions → Deploy a new function → Via Editor**, имя `evaluate-project`, вставьте весь
+`supabase/functions/evaluate-project/index.ts` и нажмите Deploy. Секреты задаются в **Edge Functions → Secrets**.
+
 | Секрет функции | По умолчанию | Что делает |
 |---|---|---|
 | `GEMINI_API_KEY` | — | ключ Google Gemini (обязателен) |
@@ -137,14 +140,14 @@ src/
 supabase/
   migrations/0001_init.sql          таблицы, RLS, триггер, бакет Storage
   functions/evaluate-project/       Edge Function: Gemini + правила оценки
-    prompt.ts                       системный промпт судьи и JSON-схема ответа
+    index.ts                        один файл: промпт судьи, JSON-схема, вызов Gemini, правила
 public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)
 ```
 
 ## Как обновить тему сезона
 
-Описание сезона для ИИ лежит в `SEASON_BRIEF` в `supabase/functions/evaluate-project/prompt.ts`.
-После правки снова выполните `npx supabase functions deploy evaluate-project`.
+Описание сезона для ИИ лежит в `SEASON_BRIEF` в `supabase/functions/evaluate-project/index.ts`.
+После правки задеплойте функцию заново (CLI или вставкой файла в редактор Supabase).
 
 ## Важно знать
 
