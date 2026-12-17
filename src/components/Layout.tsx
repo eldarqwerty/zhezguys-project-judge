@@ -157,7 +157,7 @@ function SideNav({ inDrawer = false }: { inDrawer?: boolean }) {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-1 flex-col">
       <nav className="flex-1 space-y-6 px-3 py-5" aria-label={t.nav.menu}>
         {groups.map((g) => (
           <div key={g.label}>
@@ -187,6 +187,10 @@ function SideNav({ inDrawer = false }: { inDrawer?: boolean }) {
         ))}
       </nav>
 
+      <div className="px-6 pb-4">
+        <span className="inline-block rounded-sm bg-glow px-2 py-1 text-[12px] font-bold leading-none text-ink">{t.app.season}</span>
+        <p className="mt-1.5 text-[12px] text-muted">FIRST LEGO League Challenge</p>
+      </div>
       <div className="border-t border-line px-3 py-4">
         {inDrawer && (
           <div className="mb-4 flex items-center gap-2 px-3">
@@ -215,22 +219,20 @@ function SideNav({ inDrawer = false }: { inDrawer?: boolean }) {
   )
 }
 
+/** One calm row: logo, title with the author line beside it, language and theme. Stays on top while scrolling. */
 function TopBar({ onMenu }: { onMenu: () => void }) {
   const { t } = useI18n()
   return (
-    <header className="no-print bg-band text-white">
-      <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
+    <header className="no-print sticky top-0 z-40 bg-band text-white">
+      <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
         <button className="-ml-1 grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/10 lg:hidden" onClick={onMenu} aria-label={t.nav.menu}>
           <Menu size={22} />
         </button>
         <Link to="/" className="flex min-w-0 items-center gap-3">
-          <Logo size={48} className="ring-1 ring-white/25" />
-          <span className="min-w-0">
-            <span className="display block text-[19px] leading-[1.05] sm:text-[24px]">{t.app.title}</span>
-            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold leading-none sm:text-[12px]">
-              <span className="rounded-sm bg-glow px-1.5 py-1 text-ink">{t.app.season}</span>
-              <span className="hidden rounded-sm border border-white/40 px-1.5 py-[3px] text-white/90 sm:inline">{t.app.by}</span>
-            </span>
+          <Logo size={40} className="ring-1 ring-white/25" />
+          <span className="flex min-w-0 items-baseline gap-x-3">
+            <span className="display truncate text-[19px] sm:text-[23px]">{t.app.title}</span>
+            <span className="hidden whitespace-nowrap text-[14px] font-medium text-white/70 md:inline">{t.app.by}</span>
           </span>
         </Link>
         <div className="ml-auto hidden items-center gap-2 sm:flex">
@@ -321,7 +323,7 @@ export function Layout({ children }: { children: ReactNode }) {
       )}
       <div className="flex flex-1">
         <aside className="no-print hidden w-60 shrink-0 border-r border-line bg-bg lg:block">
-          <div className="sticky top-0 max-h-dvh overflow-y-auto">
+          <div className="sticky top-16 flex h-[calc(100dvh-4rem)] flex-col overflow-y-auto">
             <SideNav />
           </div>
         </aside>

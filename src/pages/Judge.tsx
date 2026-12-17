@@ -108,7 +108,7 @@ export function JudgePage() {
       </div>
 
       {/* Timer */}
-      <section className="no-print sticky top-0 z-10 -mx-4 mt-8 border-y border-line bg-bg/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border sm:px-5" aria-label="Timer">
+      <section className="no-print sticky top-16 z-10 -mx-4 mt-8 border-y border-line bg-bg/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border sm:px-5" aria-label="Timer">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex rounded-md border border-line p-0.5" role="tablist">
             {(['presentation', 'qa'] as Phase[]).map((p) => (
