@@ -14,6 +14,8 @@ import { JudgePage } from './pages/Judge'
 import { AdminPage } from './pages/Admin'
 import { LibraryPage } from './pages/Library'
 import { RequestsPage } from './pages/Requests'
+import { ForumPage } from './pages/Forum'
+import { TopicPage } from './pages/Topic'
 
 /** Requires a signed-in user with a complete team profile. */
 function RequireProfile({ children }: { children: ReactNode }) {
@@ -52,6 +54,8 @@ export function App() {
                 <Route path="/admin" element={<RequireUser><AdminPage /></RequireUser>} />
                 <Route path="/library" element={<RequireProfile><LibraryPage /></RequireProfile>} />
                 <Route path="/requests" element={<RequireProfile><RequestsPage /></RequireProfile>} />
+                <Route path="/forum" element={<RequireProfile><ForumPage /></RequireProfile>} />
+                <Route path="/forum/:id" element={<RequireProfile><TopicPage /></RequireProfile>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Layout>

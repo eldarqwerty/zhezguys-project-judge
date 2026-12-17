@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Film, Paperclip, X } from 'lucide-react'
 import { fmt, useI18n } from '../i18n'
 import { useAuth } from '../context/auth'
@@ -22,11 +22,17 @@ function Preview({ file }: { file: File }) {
 }
 
 /** Text box with optional photo/video attachments, used for new comments and replies. */
-function Composer({ placeholder, onSubmit, onCancel, autoFocus = false }: {
+export function Composer({ placeholder, onSubmit, onCancel, autoFocus = false, header, submitLabel, blocked = false, rows }: {
   placeholder: string
   onSubmit: (body: string, files: File[]) => Promise<void>
   onCancel?: () => void
   autoFocus?: boolean
+  /** Extra fields above the text box (e.g. a topic title) */
+  header?: ReactNode
+  submitLabel?: string
+  /** Disable submit while extra fields are invalid */
+  blocked?: boolean
+  rows?: number
 }) {
   const { t } = useI18n()
   const L = t.library
@@ -52,7 +58,7 @@ function Composer({ placeholder, onSubmit, onCancel, autoFocus = false }: {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!body.trim() && !files.length) return
+    if (blocked || (!header && !body.trim() && !files.length)) return
     setBusy(true)
     setError('')
     try {
@@ -70,8 +76,9 @@ function Composer({ placeholder, onSubmit, onCancel, autoFocus = false }: {
 
   return (
     <form onSubmit={submit} className="max-w-2xl">
+      {header}
       <textarea
-        rows={onCancel ? 2 : 3}
+        rows={rows ?? (onCancel ? 2 : 3)}
         maxLength={2000}
         className="field"
         placeholder={placeholder}
@@ -99,8 +106,8 @@ function Composer({ placeholder, onSubmit, onCancel, autoFocus = false }: {
       )}
       {error && <p className="mt-2 text-[15px] text-signal" role="alert">{error}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={busy || (!body.trim() && !files.length)} className="btn-primary py-2">
-          {busy ? (files.length ? L.uploading : t.common.loading) : onCancel ? L.reply : L.post}
+        <button type="submit" disabled={busy || blocked || (!header && !body.trim() && !files.length)} className="btn-primary py-2">
+          {busy ? (files.length ? L.uploading : t.common.loading) : submitLabel ?? (onCancel ? L.reply : L.post)}
         </button>
         <button type="button" onClick={() => input.current?.click()} disabled={busy || files.length >= MAX_ATTACHMENTS} className="btn-ghost py-2" title={L.attachHint}>
           <Paperclip size={17} />{L.attach}
@@ -119,7 +126,7 @@ function Composer({ placeholder, onSubmit, onCancel, autoFocus = false }: {
   )
 }
 
-function Media({ items, urls }: { items: MediaFile[]; urls: Record<string, string> }) {
+export function Media({ items, urls }: { items: MediaFile[]; urls: Record<string, string> }) {
   if (!items?.length) return null
   return (
     <div className="mt-2 flex flex-wrap gap-2">

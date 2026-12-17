@@ -4,12 +4,16 @@ import type {
   EvaluateRequest,
   Evaluation,
   EvaluationListItem,
+  ForumCategory,
+  ForumReply,
+  ForumTopic,
   MediaFile,
   Profile,
   PubComment,
   Publication,
   PublicationSettings,
   RequestStatus,
+  TopicModeration,
   UploadedFile,
 } from './types'
 import { demoBackend } from './demo'
@@ -55,15 +59,31 @@ export interface Backend {
   listComments(publicationId: string): Promise<PubComment[]>
   addComment(publicationId: string, body: string, opts?: { parentId?: string | null; files?: File[] }): Promise<void>
   deleteComment(comment: PubComment): Promise<void>
-  /** Signed URLs for discussion photos/videos, keyed by path */
-  mediaUrls(paths: string[]): Promise<Record<string, string>>
+  /** Signed URLs for discussion/forum photos and videos, keyed by path */
+  mediaUrls(paths: string[], bucket?: MediaBucket): Promise<Record<string, string>>
+
+  // Forum
+  listTopics(): Promise<ForumTopic[]>
+  getTopic(id: string): Promise<ForumTopic | null>
+  createTopic(input: { category: ForumCategory; title: string; body: string }, files: File[]): Promise<ForumTopic>
+  moderateTopic(id: string, patch: TopicModeration): Promise<void>
+  setBestAnswer(topicId: string, replyId: string | null): Promise<void>
+  deleteTopic(topic: ForumTopic): Promise<void>
+  listReplies(topicId: string): Promise<ForumReply[]>
+  addReply(topicId: string, body: string, files: File[]): Promise<void>
+  deleteReply(reply: ForumReply): Promise<void>
 }
+
+export type MediaBucket = 'comment-media' | 'forum-media'
+
+const mediaKind = (f: File): MediaFile['kind'] => (f.type.startsWith('video/') ? 'video' : 'image')
 
 const LIST_COLUMNS =
   'id,user_id,team_name,team_number,project_title,project_stage,theme_match,is_local_impact,total_score,core_values_score,effectiveness_score,scalability_score,created_at'
 
 export const BUCKET = 'project-uploads'
 export const MEDIA_BUCKET = 'comment-media'
+export const FORUM_BUCKET = 'forum-media'
 
 function safeName(name: string) {
   const dot = name.lastIndexOf('.')
@@ -82,6 +102,24 @@ function supabaseBackend(sb: SupabaseClient): Backend {
     const id = data.session?.user.id
     if (!id) throw new Error('Not signed in')
     return id
+  }
+
+  const uploadForum = async (files: File[]): Promise<MediaFile[]> => {
+    const me = await uid()
+    const out: MediaFile[] = []
+    for (const file of files) {
+      const path = `${me}/${crypto.randomUUID()}-${safeName(file.name)}`
+      const { error } = await sb.storage.from(FORUM_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+      if (error) {
+        await removeForum(out)
+        throw error
+      }
+      out.push({ path, name: file.name, type: file.type, size: file.size, kind: mediaKind(file) })
+    }
+    return out
+  }
+  const removeForum = async (items: MediaFile[]) => {
+    if (items.length) await sb.storage.from(FORUM_BUCKET).remove(items.map((a) => a.path))
   }
 
   return {
@@ -305,7 +343,7 @@ function supabaseBackend(sb: SupabaseClient): Backend {
         const path = `${publicationId}/${me}/${crypto.randomUUID()}-${safeName(file.name)}`
         const { error } = await sb.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
         if (error) throw error
-        attachments.push({ path, name: file.name, type: file.type, size: file.size, kind: file.type.startsWith('video/') ? 'video' : 'image' })
+        attachments.push({ path, name: file.name, type: file.type, size: file.size, kind: mediaKind(file) })
       }
       const { error } = await sb
         .from('publication_comments')
@@ -324,13 +362,80 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       if (paths.length) await sb.storage.from(MEDIA_BUCKET).remove(paths)
     },
 
-    async mediaUrls(paths) {
+    async mediaUrls(paths, bucket = MEDIA_BUCKET) {
       if (!paths.length) return {}
-      const { data, error } = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 60 * 60)
+      const { data, error } = await sb.storage.from(bucket).createSignedUrls(paths, 60 * 60)
       if (error) throw error
       const out: Record<string, string> = {}
       for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl
       return out
+    },
+
+    // ---------- Forum ----------
+    async listTopics() {
+      const { data, error } = await sb
+        .from('forum_topics')
+        .select('*')
+        .order('is_pinned', { ascending: false })
+        .order('last_activity_at', { ascending: false })
+        .limit(300)
+      if (error) throw error
+      return (data ?? []) as ForumTopic[]
+    },
+
+    async getTopic(id) {
+      const { data, error } = await sb.from('forum_topics').select('*').eq('id', id).maybeSingle()
+      if (error) throw error
+      return data as ForumTopic | null
+    },
+
+    async createTopic(input, files) {
+      const attachments = await uploadForum(files)
+      const { data, error } = await sb.from('forum_topics').insert({ ...input, attachments }).select('*').single()
+      if (error) {
+        await removeForum(attachments)
+        throw error
+      }
+      return data as ForumTopic
+    },
+
+    async moderateTopic(id, patch) {
+      const { error } = await sb.from('forum_topics').update(patch).eq('id', id)
+      if (error) throw error
+    },
+
+    async setBestAnswer(topicId, replyId) {
+      const { error } = await sb.from('forum_topics').update({ accepted_reply_id: replyId }).eq('id', topicId)
+      if (error) throw error
+    },
+
+    async deleteTopic(topic) {
+      const replies = await this.listReplies(topic.id)
+      const { error } = await sb.from('forum_topics').delete().eq('id', topic.id)
+      if (error) throw error
+      // Files of the topic and its replies (those this user may delete; admins may delete all).
+      await removeForum([...topic.attachments, ...replies.flatMap((r) => r.attachments)])
+    },
+
+    async listReplies(topicId) {
+      const { data, error } = await sb.from('forum_replies').select('*').eq('topic_id', topicId).order('created_at', { ascending: true })
+      if (error) throw error
+      return (data ?? []) as ForumReply[]
+    },
+
+    async addReply(topicId, body, files) {
+      const attachments = await uploadForum(files)
+      const { error } = await sb.from('forum_replies').insert({ topic_id: topicId, body, attachments })
+      if (error) {
+        await removeForum(attachments)
+        throw error
+      }
+    },
+
+    async deleteReply(reply) {
+      const { error } = await sb.from('forum_replies').delete().eq('id', reply.id)
+      if (error) throw error
+      await removeForum(reply.attachments)
     },
   }
 }

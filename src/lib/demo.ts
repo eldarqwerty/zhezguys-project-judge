@@ -1,10 +1,10 @@
 // Demo backend: used only when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not set.
 // Everything lives in localStorage, and "evaluation" returns a clearly marked sample report.
 import type { Backend, ProfileFields } from './backend'
-import type { AccessRequest, AiFeedback, Evaluation, Profile, PubComment, Publication, RubricScores } from './types'
+import type { AccessRequest, AiFeedback, Evaluation, ForumReply, ForumTopic, MediaFile, Profile, PubComment, Publication, RubricScores } from './types'
 import { totals } from './rubric'
 
-const K = { profile: 'zg-demo-profile', evals: 'zg-demo-evals', files: 'zg-demo-files', pubs: 'zg-demo-pubs', reqs: 'zg-demo-reqs', comments: 'zg-demo-comments' }
+const K = { profile: 'zg-demo-profile', evals: 'zg-demo-evals', files: 'zg-demo-files', pubs: 'zg-demo-pubs', reqs: 'zg-demo-reqs', comments: 'zg-demo-comments', topics: 'zg-demo-topics', replies: 'zg-demo-replies' }
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 
@@ -76,6 +76,40 @@ const withPub = (r: AccessRequest): AccessRequest => {
   const p = pubs().find((x) => x.id === r.publication_id)
   return { ...r, publication: p ? { id: p.id, project_title: p.project_title, team_name: p.team_name, evaluation_id: p.evaluation_id } : null }
 }
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600000).toISOString()
+const SEED_TOPICS: ForumTopic[] = [
+  {
+    id: 'demo-topic-1', author_id: 'demo-owner-3', author_name: 'Dias', author_team: 'Demo Team Ertis', author_city: 'Павлодар',
+    category: 'innovation', title: 'Как вы находили экспертов для интервью?',
+    body: 'Мы писали в три экоорганизации, ответила одна. Может, есть контакты экологов в Казахстане, которые любят помогать школьникам?',
+    attachments: [], accepted_reply_id: 'demo-reply-1', is_pinned: false, is_locked: false, is_hidden: false,
+    reply_count: 1, last_activity_at: hoursAgo(5), created_at: hoursAgo(30),
+  },
+  {
+    id: 'demo-topic-2', author_id: 'demo-owner-2', author_name: 'Amina', author_team: 'Demo Team Aqbota', author_city: 'Алматы',
+    category: 'robot', title: 'Гироскоп SPIKE уплывает на длинных миссиях',
+    body: 'После 40 секунд робот уводит на 3–4 градуса. Сбрасываете ли вы гироскоп перед каждым заездом?',
+    attachments: [], accepted_reply_id: null, is_pinned: false, is_locked: false, is_hidden: false,
+    reply_count: 0, last_activity_at: hoursAgo(50), created_at: hoursAgo(50),
+  },
+]
+const SEED_REPLIES: ForumReply[] = [
+  {
+    id: 'demo-reply-1', topic_id: 'demo-topic-1', author_id: 'demo-owner-1', author_name: 'Aruzhan', author_team: 'Demo Team Saryarka',
+    author_city: 'Караганда', body: 'Нам помогло написать в местный университет на кафедру экологии: там охотно отвечают и даже приглашают в лабораторию.',
+    attachments: [], created_at: hoursAgo(5),
+  },
+]
+const topics = () => read<ForumTopic[]>(K.topics, SEED_TOPICS)
+const replies = () => read<ForumReply[]>(K.replies, SEED_REPLIES)
+const demoMedia = (files: File[]): MediaFile[] =>
+  files.map((f) => {
+    const path = `demo-media/${crypto.randomUUID()}-${f.name}`
+    blobUrls.set(path, URL.createObjectURL(f)) // demo only: lives until the tab is closed
+    return { path, name: f.name, type: f.type, size: f.size, kind: f.type.startsWith('video/') ? 'video' : 'image' }
+  })
+const me = () => read<Profile | null>(K.profile, null)
 
 export const demoBackend: Backend = {
   mode: 'demo',
@@ -228,11 +262,7 @@ export const demoBackend: Backend = {
     const me = read<Profile | null>(K.profile, null)
     const all = read<PubComment[]>(K.comments, [])
     const parent = all.find((c) => c.id === opts?.parentId)
-    const attachments = (opts?.files ?? []).map((f) => {
-      const path = `demo-media/${crypto.randomUUID()}-${f.name}`
-      blobUrls.set(path, URL.createObjectURL(f)) // demo only: lives until the tab is closed
-      return { path, name: f.name, type: f.type, size: f.size, kind: (f.type.startsWith('video/') ? 'video' : 'image') as 'video' | 'image' }
-    })
+    const attachments = demoMedia(opts?.files ?? [])
     write(K.comments, [...all, {
       id: crypto.randomUUID(), publication_id: publicationId, parent_id: parent ? parent.parent_id ?? parent.id : null,
       author_id: myId(), author_name: me?.full_name ?? '', author_team: me?.team_name ?? '', body, attachments,
@@ -244,5 +274,52 @@ export const demoBackend: Backend = {
   },
   async mediaUrls(paths) {
     return Object.fromEntries(paths.map((p) => [p, blobUrls.get(p) ?? '']))
+  },
+  // ---------- Forum (demo) ----------
+  async listTopics() {
+    return [...topics()]
+      .filter((t) => !t.is_hidden || t.author_id === myId() || me()?.is_admin)
+      .sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned) || b.last_activity_at.localeCompare(a.last_activity_at))
+  },
+  async getTopic(id) {
+    return topics().find((t) => t.id === id) ?? null
+  },
+  async createTopic(input, files) {
+    const p = me()
+    const t: ForumTopic = {
+      id: crypto.randomUUID(), author_id: myId(), author_name: p?.full_name ?? '', author_team: p?.team_name ?? '',
+      author_city: p?.city_region ?? '', ...input, attachments: demoMedia(files), accepted_reply_id: null,
+      is_pinned: false, is_locked: false, is_hidden: false, reply_count: 0,
+      last_activity_at: new Date().toISOString(), created_at: new Date().toISOString(),
+    }
+    write(K.topics, [t, ...topics()])
+    return t
+  },
+  async moderateTopic(id, patch) {
+    write(K.topics, topics().map((t) => (t.id === id ? { ...t, ...patch } : t)))
+  },
+  async setBestAnswer(topicId, replyId) {
+    write(K.topics, topics().map((t) => (t.id === topicId ? { ...t, accepted_reply_id: replyId } : t)))
+  },
+  async deleteTopic(topic) {
+    write(K.topics, topics().filter((t) => t.id !== topic.id))
+    write(K.replies, replies().filter((r) => r.topic_id !== topic.id))
+  },
+  async listReplies(topicId) {
+    return replies().filter((r) => r.topic_id === topicId)
+  },
+  async addReply(topicId, body, files) {
+    const p = me()
+    write(K.replies, [...replies(), {
+      id: crypto.randomUUID(), topic_id: topicId, author_id: myId(), author_name: p?.full_name ?? '', author_team: p?.team_name ?? '',
+      author_city: p?.city_region ?? '', body, attachments: demoMedia(files), created_at: new Date().toISOString(),
+    }])
+    write(K.topics, topics().map((t) => (t.id === topicId ? { ...t, reply_count: t.reply_count + 1, last_activity_at: new Date().toISOString() } : t)))
+  },
+  async deleteReply(reply) {
+    write(K.replies, replies().filter((r) => r.id !== reply.id))
+    write(K.topics, topics().map((t) => (t.id === reply.topic_id
+      ? { ...t, reply_count: Math.max(0, t.reply_count - 1), accepted_reply_id: t.accepted_reply_id === reply.id ? null : t.accepted_reply_id }
+      : t)))
   },
 }

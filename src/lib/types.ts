@@ -178,3 +178,39 @@ export interface PubComment {
   attachments: MediaFile[]
   created_at: string
 }
+
+// ---------- Forum ----------
+export type ForumCategory = 'innovation' | 'robot' | 'core_values' | 'other'
+
+export interface ForumTopic {
+  id: string
+  author_id: string
+  author_name: string
+  author_team: string
+  author_city: string
+  category: ForumCategory
+  title: string
+  body: string
+  attachments: MediaFile[]
+  accepted_reply_id: string | null
+  is_pinned: boolean
+  is_locked: boolean
+  is_hidden: boolean
+  reply_count: number
+  last_activity_at: string
+  created_at: string
+}
+
+export interface ForumReply {
+  id: string
+  topic_id: string
+  author_id: string
+  author_name: string
+  author_team: string
+  author_city: string
+  body: string
+  attachments: MediaFile[]
+  created_at: string
+}
+
+export type TopicModeration = Partial<Pick<ForumTopic, 'is_pinned' | 'is_locked' | 'is_hidden'>>

@@ -79,6 +79,7 @@ function Header() {
     ...(profile
       ? [
           { to: '/library', label: t.library.nav },
+          { to: '/forum', label: t.forum.nav },
           { to: '/requests', label: t.library.requestsNav, badge: pending },
           { to: '/my', label: t.nav.my },
         ]

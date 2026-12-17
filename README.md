@@ -19,6 +19,9 @@ Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
   балл по желанию). Другие команды видят только карточку и отправляют **заявку на доступ**; полный отчёт, файлы
   (если команда разрешила) и **обсуждение** открываются только после того, как команда нажмёт «Принять».
   В обсуждении есть ответы на комментарии и вложения: до 4 фото или видео (до 50 МБ) на сообщение.
+- **Форум** — открытые вопросы и идеи между командами: разделы Innovation Project / Robot Game / Core Values / Разное,
+  ответы с фото и видео, «Лучший ответ» от автора темы. Админ закрепляет, закрывает и скрывает темы.
+  Антиспам: не больше 5 новых тем в день и 30 ответов в час на пользователя.
   Доступ можно закрыть, проект можно убрать из Библиотеки, админ может скрыть карточку.
 - **Админ-панель** (`#/admin`) — пользователи, команды, все проверки, фильтры, экспорт CSV.
 - Языки **KZ / RU / EN**, светлая и тёмная тема, адаптивно для телефона.
@@ -64,7 +67,8 @@ npm run dev
    Скрипт создаёт таблицы `profiles` и `evaluations`, политики RLS, триггер создания профиля при регистрации
    и приватный бакет `project-uploads` (до 10 МБ на файл, только PDF/PNG/JPG/WEBP).
 3. Затем так же выполните [`supabase/migrations/0002_library.sql`](supabase/migrations/0002_library.sql) — таблицы и правила доступа Библиотеки,
-   и [`supabase/migrations/0003_discussion_media.sql`](supabase/migrations/0003_discussion_media.sql) — ответы и фото/видео в обсуждении.
+   [`supabase/migrations/0003_discussion_media.sql`](supabase/migrations/0003_discussion_media.sql) — ответы и фото/видео в обсуждении,
+   и [`supabase/migrations/0004_forum.sql`](supabase/migrations/0004_forum.sql) — форум.
 4. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
    (например `http://localhost:5173` и `https://<user>.github.io/<repo>/`).
 5. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
@@ -149,6 +153,7 @@ supabase/
   migrations/0001_init.sql          таблицы, RLS, триггер, бакет Storage
   migrations/0002_library.sql       Библиотека: публикации, заявки, комментарии и их правила доступа
   migrations/0003_discussion_media.sql  ответы в обсуждении, бакет comment-media для фото и видео
+  migrations/0004_forum.sql         форум: темы, ответы, лучший ответ, модерация, бакет forum-media
   functions/evaluate-project/       Edge Function: Gemini + правила оценки
     index.ts                        один файл: промпт судьи, JSON-схема, вызов Gemini, правила
 public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)
