@@ -25,3 +25,9 @@ export async function prepareImage(file: File, maxSide = 2000): Promise<File> {
     return file
   }
 }
+
+// Discussion attachments
+export const MEDIA_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+export const MEDIA_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm']
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024 // Supabase free plan upload limit
+export const MAX_ATTACHMENTS = 4

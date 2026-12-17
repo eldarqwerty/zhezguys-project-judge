@@ -18,6 +18,7 @@ Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
 - **Библиотека проектов** — команда может опубликовать карточку проекта (название, город, стадия, короткое описание,
   балл по желанию). Другие команды видят только карточку и отправляют **заявку на доступ**; полный отчёт, файлы
   (если команда разрешила) и **обсуждение** открываются только после того, как команда нажмёт «Принять».
+  В обсуждении есть ответы на комментарии и вложения: до 4 фото или видео (до 50 МБ) на сообщение.
   Доступ можно закрыть, проект можно убрать из Библиотеки, админ может скрыть карточку.
 - **Админ-панель** (`#/admin`) — пользователи, команды, все проверки, фильтры, экспорт CSV.
 - Языки **KZ / RU / EN**, светлая и тёмная тема, адаптивно для телефона.
@@ -62,7 +63,8 @@ npm run dev
 2. **SQL Editor** → вставьте весь файл [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) → **Run**.
    Скрипт создаёт таблицы `profiles` и `evaluations`, политики RLS, триггер создания профиля при регистрации
    и приватный бакет `project-uploads` (до 10 МБ на файл, только PDF/PNG/JPG/WEBP).
-3. Затем так же выполните [`supabase/migrations/0002_library.sql`](supabase/migrations/0002_library.sql) — таблицы и правила доступа Библиотеки.
+3. Затем так же выполните [`supabase/migrations/0002_library.sql`](supabase/migrations/0002_library.sql) — таблицы и правила доступа Библиотеки,
+   и [`supabase/migrations/0003_discussion_media.sql`](supabase/migrations/0003_discussion_media.sql) — ответы и фото/видео в обсуждении.
 4. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
    (например `http://localhost:5173` и `https://<user>.github.io/<repo>/`).
 5. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
@@ -146,6 +148,7 @@ src/
 supabase/
   migrations/0001_init.sql          таблицы, RLS, триггер, бакет Storage
   migrations/0002_library.sql       Библиотека: публикации, заявки, комментарии и их правила доступа
+  migrations/0003_discussion_media.sql  ответы в обсуждении, бакет comment-media для фото и видео
   functions/evaluate-project/       Edge Function: Gemini + правила оценки
     index.ts                        один файл: промпт судьи, JSON-схема, вызов Gemini, правила
 public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)

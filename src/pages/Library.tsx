@@ -41,7 +41,6 @@ export function LibraryPage() {
   const [reqs, setReqs] = useState<AccessRequest[]>([])
   const [error, setError] = useState('')
   const [q, setQ] = useState('')
-  const [city, setCity] = useState('')
   const [asking, setAsking] = useState<string | null>(null)
 
   const load = useCallback(() => {
@@ -52,12 +51,10 @@ export function LibraryPage() {
   useEffect(load, [load])
 
   const byPub = useMemo(() => new Map(reqs.map((r) => [r.publication_id, r])), [reqs])
-  const cities = useMemo(() => [...new Set((pubs ?? []).map((p) => p.city_region.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [pubs])
   const shown = useMemo(
     () => (pubs ?? []).filter((p) =>
-      (!q || [p.team_name, p.project_title, p.city_region, p.pitch].some((v) => norm(v).includes(norm(q)))) &&
-      (!city || p.city_region.trim() === city)),
-    [pubs, q, city],
+      !q || [p.team_name, p.project_title, p.city_region, p.pitch].some((v) => norm(v).includes(norm(q)))),
+    [pubs, q],
   )
 
   const act = async (fn: () => Promise<void>) => {
@@ -101,10 +98,6 @@ export function LibraryPage() {
 
       <div className="mt-8 flex flex-wrap gap-2">
         <input className="field max-w-sm" placeholder={L.search} value={q} onChange={(e) => setQ(e.target.value)} aria-label={L.search} />
-        <select className="field w-auto" value={city} onChange={(e) => setCity(e.target.value)} aria-label={L.allCities}>
-          <option value="">{L.allCities}</option>
-          {cities.map((c) => <option key={c}>{c}</option>)}
-        </select>
       </div>
 
       {error && <p className="mt-4 text-signal" role="alert">{error}</p>}

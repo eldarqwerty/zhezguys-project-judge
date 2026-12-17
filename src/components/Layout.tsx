@@ -76,7 +76,6 @@ function Header() {
 
   const links: { to: string; label: string; badge?: number }[] = [
     { to: '/evaluate', label: t.nav.evaluate },
-    { to: '/judge', label: t.nav.judge },
     ...(profile
       ? [
           { to: '/library', label: t.library.nav },
@@ -84,6 +83,8 @@ function Header() {
           { to: '/my', label: t.nav.my },
         ]
       : []),
+    { to: '/judge', label: t.nav.judge },
+    // Only accounts with is_admin = true see this; the data behind it is also locked by the database.
     ...(profile?.is_admin ? [{ to: '/admin', label: t.nav.admin }] : []),
   ]
 

@@ -4,6 +4,7 @@ import type {
   EvaluateRequest,
   Evaluation,
   EvaluationListItem,
+  MediaFile,
   Profile,
   PubComment,
   Publication,
@@ -52,14 +53,17 @@ export interface Backend {
   cancelRequest(id: string): Promise<void>
   decideRequest(id: string, status: RequestStatus): Promise<void>
   listComments(publicationId: string): Promise<PubComment[]>
-  addComment(publicationId: string, body: string): Promise<void>
-  deleteComment(id: string): Promise<void>
+  addComment(publicationId: string, body: string, opts?: { parentId?: string | null; files?: File[] }): Promise<void>
+  deleteComment(comment: PubComment): Promise<void>
+  /** Signed URLs for discussion photos/videos, keyed by path */
+  mediaUrls(paths: string[]): Promise<Record<string, string>>
 }
 
 const LIST_COLUMNS =
   'id,user_id,team_name,team_number,project_title,project_stage,theme_match,is_local_impact,total_score,core_values_score,effectiveness_score,scalability_score,created_at'
 
 export const BUCKET = 'project-uploads'
+export const MEDIA_BUCKET = 'comment-media'
 
 function safeName(name: string) {
   const dot = name.lastIndexOf('.')
@@ -294,14 +298,39 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       return (data ?? []) as PubComment[]
     },
 
-    async addComment(publicationId, body) {
-      const { error } = await sb.from('publication_comments').insert({ publication_id: publicationId, body })
-      if (error) throw error
+    async addComment(publicationId, body, opts) {
+      const me = await uid()
+      const attachments: MediaFile[] = []
+      for (const file of opts?.files ?? []) {
+        const path = `${publicationId}/${me}/${crypto.randomUUID()}-${safeName(file.name)}`
+        const { error } = await sb.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+        if (error) throw error
+        attachments.push({ path, name: file.name, type: file.type, size: file.size, kind: file.type.startsWith('video/') ? 'video' : 'image' })
+      }
+      const { error } = await sb
+        .from('publication_comments')
+        .insert({ publication_id: publicationId, body, parent_id: opts?.parentId ?? null, attachments })
+      if (error) {
+        if (attachments.length) await sb.storage.from(MEDIA_BUCKET).remove(attachments.map((a) => a.path))
+        throw error
+      }
     },
 
-    async deleteComment(id) {
-      const { error } = await sb.from('publication_comments').delete().eq('id', id)
+    async deleteComment(comment) {
+      const { error } = await sb.from('publication_comments').delete().eq('id', comment.id)
       if (error) throw error
+      // Replies are removed by the database (cascade); clean up this comment's files.
+      const paths = (comment.attachments ?? []).map((a) => a.path)
+      if (paths.length) await sb.storage.from(MEDIA_BUCKET).remove(paths)
+    },
+
+    async mediaUrls(paths) {
+      if (!paths.length) return {}
+      const { data, error } = await sb.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 60 * 60)
+      if (error) throw error
+      const out: Record<string, string> = {}
+      for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl
+      return out
     },
   }
 }

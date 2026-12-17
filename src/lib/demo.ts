@@ -224,14 +224,25 @@ export const demoBackend: Backend = {
   async listComments(publicationId) {
     return read<PubComment[]>(K.comments, []).filter((c) => c.publication_id === publicationId)
   },
-  async addComment(publicationId, body) {
+  async addComment(publicationId, body, opts) {
     const me = read<Profile | null>(K.profile, null)
-    write(K.comments, [...read<PubComment[]>(K.comments, []), {
-      id: crypto.randomUUID(), publication_id: publicationId, author_id: myId(), author_name: me?.full_name ?? '',
-      author_team: me?.team_name ?? '', body, created_at: new Date().toISOString(),
+    const all = read<PubComment[]>(K.comments, [])
+    const parent = all.find((c) => c.id === opts?.parentId)
+    const attachments = (opts?.files ?? []).map((f) => {
+      const path = `demo-media/${crypto.randomUUID()}-${f.name}`
+      blobUrls.set(path, URL.createObjectURL(f)) // demo only: lives until the tab is closed
+      return { path, name: f.name, type: f.type, size: f.size, kind: (f.type.startsWith('video/') ? 'video' : 'image') as 'video' | 'image' }
+    })
+    write(K.comments, [...all, {
+      id: crypto.randomUUID(), publication_id: publicationId, parent_id: parent ? parent.parent_id ?? parent.id : null,
+      author_id: myId(), author_name: me?.full_name ?? '', author_team: me?.team_name ?? '', body, attachments,
+      created_at: new Date().toISOString(),
     }])
   },
-  async deleteComment(id) {
-    write(K.comments, read<PubComment[]>(K.comments, []).filter((c) => c.id !== id))
+  async deleteComment(comment) {
+    write(K.comments, read<PubComment[]>(K.comments, []).filter((c) => c.id !== comment.id && c.parent_id !== comment.id))
+  },
+  async mediaUrls(paths) {
+    return Object.fromEntries(paths.map((p) => [p, blobUrls.get(p) ?? '']))
   },
 }

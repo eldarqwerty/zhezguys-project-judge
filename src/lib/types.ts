@@ -159,12 +159,22 @@ export interface AccessRequest {
   publication?: Pick<Publication, 'id' | 'project_title' | 'team_name' | 'evaluation_id'> | null
 }
 
+export interface MediaFile {
+  path: string
+  name: string
+  type: string
+  size: number
+  kind: 'image' | 'video'
+}
+
 export interface PubComment {
   id: string
   publication_id: string
+  parent_id: string | null
   author_id: string
   author_name: string
   author_team: string
   body: string
+  attachments: MediaFile[]
   created_at: string
 }
