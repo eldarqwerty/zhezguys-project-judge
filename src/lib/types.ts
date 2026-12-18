@@ -11,6 +11,7 @@ export interface Profile {
   city_region: string
   role: Role
   is_admin: boolean
+  avatar_path?: string | null
   created_at: string
 }
 
@@ -65,6 +66,24 @@ export interface AiFeedback {
   model?: string
   language?: Lang
   demo?: boolean
+  /** Saved translations of the report texts, created on request */
+  translations?: Partial<Record<Lang, FeedbackTranslation>>
+}
+
+/** Same texts as the report, in another language (rubric keeps justifications only). */
+export interface FeedbackTranslation {
+  summary: string
+  theme: { explanation: string; how_to_deepen: string }
+  disqualification_risk: string
+  local_impact: { explanation: string }
+  stage: { explanation: string }
+  effectiveness: { explanation: string; bottlenecks: string[] }
+  scalability: { explanation: string }
+  strengths: string[]
+  risks: string[]
+  improvements: string[]
+  top3_to_exceeds: string[]
+  rubric: Partial<Record<CriterionId, { justification: string; exceeds_comment: string }>>
 }
 
 export interface Evaluation {
@@ -85,6 +104,8 @@ export interface Evaluation {
   scalability_score: number
   ai_feedback: AiFeedback
   created_at: string
+  /** Set by the server when the same materials were already evaluated */
+  reused?: boolean
 }
 
 export type EvaluationListItem = Pick<

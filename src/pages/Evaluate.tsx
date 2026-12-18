@@ -119,7 +119,8 @@ export function EvaluatePage() {
         language: lang,
       })
       localStorage.removeItem(DRAFT_KEY)
-      navigate(`/result/${ev.id}`, { state: { fresh: true } })
+      // A repeated submission returns the earlier report: no reveal animation, explain why instead.
+      navigate(`/result/${ev.id}`, { state: { fresh: !ev.reused, reused: !!ev.reused } })
     } catch (err) {
       const code = (err as { code?: string }).code
       const msg = err instanceof Error ? err.message : String(err)

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { I18nProvider, useI18n } from './i18n'
 import { ThemeProvider } from './context/theme'
 import { AuthProvider, profileComplete, useAuth } from './context/auth'
@@ -42,7 +42,7 @@ export function App() {
     <ThemeProvider>
       <I18nProvider>
         <AuthProvider>
-          <HashRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
             <Layout>
               <Routes>
                 <Route path="/" element={<HomePage />} />
@@ -61,7 +61,7 @@ export function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Layout>
-          </HashRouter>
+          </BrowserRouter>
         </AuthProvider>
       </I18nProvider>
     </ThemeProvider>

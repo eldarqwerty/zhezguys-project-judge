@@ -37,8 +37,19 @@ function contentSecurityPolicy(): Plugin {
   }
 }
 
-// base: './' lets the same build work on Vercel, Netlify and GitHub Pages (sub-path).
+/** Public address of the site, used in link previews (og:url, og:image). */
+const SITE_URL = (
+  process.env.VITE_SITE_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') ||
+  'https://eldarqwerty.github.io/zhezguys-project-judge'
+).replace(/\/$/, '')
+
+function siteUrl(): Plugin {
+  return { name: 'zg-site-url', transformIndexHtml: (html) => html.replaceAll('__SITE_URL__', SITE_URL) }
+}
+
+// Clean URLs need an absolute base: '/' on Vercel, '/<repo>/' on GitHub Pages (set VITE_BASE there).
 export default defineConfig({
-  base: './',
-  plugins: [react(), tailwindcss(), contentSecurityPolicy()],
+  base: process.env.VITE_BASE || '/',
+  plugins: [react(), tailwindcss(), siteUrl(), contentSecurityPolicy()],
 })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Copy, FileText, Info, Printer } from 'lucide-react'
+import { Copy, FileText, Info, Languages, Printer, Repeat } from 'lucide-react'
+import { localizeEvaluation } from '../lib/localize'
 import { fmt, useI18n } from '../i18n'
 import { backend } from '../lib/backend'
 import { CATEGORIES, totals } from '../lib/rubric'
@@ -107,6 +108,9 @@ export function ResultPage() {
   const navigate = useNavigate()
   // Play the reveal once, right after an evaluation. Opening the report later shows it instantly.
   const [fresh] = useState(() => !!(location.state as { fresh?: boolean } | null)?.fresh && !prefersReducedMotion())
+  const [reused] = useState(() => !!(location.state as { reused?: boolean } | null)?.reused)
+  const [translating, setTranslating] = useState(false)
+  const [translateError, setTranslateError] = useState('')
   const [radarRef, radarSeen] = useInView<HTMLElement>(fresh)
   useEffect(() => {
     if (location.state) navigate(location.pathname, { replace: true, state: null })
@@ -122,19 +126,49 @@ export function ResultPage() {
   if (ev === undefined) return <Page><Spinner label={t.common.loading} /></Page>
   if (!ev) return <Page><p className="py-16 text-muted">{error || t.result.notFound}</p></Page>
 
-  const f = ev.ai_feedback
+  // AI texts in the interface language when a translation was saved; scores are the same.
+  const original = ev
+  const view = localizeEvaluation(ev, lang)
+  const f = view.ai_feedback
+  const needsTranslation = !f.demo && !!f.language && f.language !== lang && !original.ai_feedback.translations?.[lang]
+  const translate = async () => {
+    setTranslating(true)
+    setTranslateError('')
+    try {
+      setEv(await backend.translateEvaluation(original.id, lang))
+    } catch (e) {
+      setTranslateError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setTranslating(false)
+    }
+  }
   const byCat = totals(ev.rubric_scores).byCategory
   const isOwner = ev.user_id === profile?.id
   // Accepted teams see files only if the owner chose to share them (the database enforces the same rule).
   const filesVisible = isOwner || !!profile?.is_admin || !!pub?.share_files
   const copy = async () => {
-    await navigator.clipboard.writeText(shortReport(ev, t))
+    await navigator.clipboard.writeText(shortReport(view, t))
     setCopied(true)
     setTimeout(() => setCopied(false), 2200)
   }
 
   return (
     <Page>
+      {reused && (
+        <p className="no-print mb-4 flex items-start gap-2 rounded-md border border-line bg-surface px-3 py-2.5 text-[15px]">
+          <Repeat size={17} className="mt-0.5 shrink-0 text-muted" />{t.result.reused}
+        </p>
+      )}
+      {needsTranslation && (
+        <div className="no-print mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-royal/30 bg-l2/25 px-3 py-2.5 text-[15px] dark:border-l3/40 dark:bg-l3/10">
+          <Languages size={18} className="shrink-0 text-royal dark:text-l3" />
+          <span>{fmt(t.result.reportLang, { lang: t.result.langNames[f.language!] })}</span>
+          <button onClick={translate} disabled={translating} className="btn-primary py-1.5 text-[14px]">
+            {translating ? t.result.translating : t.result.translate}
+          </button>
+          {translateError && <span className="w-full text-[14px] text-signal">{translateError}</span>}
+        </div>
+      )}
       {!isOwner && pub && (
         <p className="no-print mb-6 rounded-md border border-royal/30 bg-l2/30 px-3 py-2 text-[15px] dark:border-l3/40 dark:bg-l3/10">
           {fmt(t.library.sharedBy, { team: pub.team_name })}
@@ -220,7 +254,7 @@ export function ResultPage() {
           <h2 className="display text-[30px]">{t.result.rubric}</h2>
           <p className="flex items-center gap-1.5 text-sm text-muted"><CoreValuesMark size={16} className="text-rubric dark:text-l3" />{t.result.coreValuesNote}</p>
         </div>
-        <RubricSheet values={ev.rubric_scores} showJustification whyLabel={t.result.why} reveal={fresh} />
+        <RubricSheet values={view.rubric_scores} showJustification whyLabel={t.result.why} reveal={fresh} />
       </section>
 
       {/* Feedback */}
@@ -299,7 +333,7 @@ export function ResultPage() {
       </div>
 
       <p className="print-only mt-10 border-t border-line pt-3 text-[9pt] text-muted">
-        {t.app.footer}. {f.model && f.model !== 'sample' ? fmt('AI model: {m}.', { m: f.model }) : ''}
+        © 2026 ZHEZGUYS. {t.app.legal} {f.model && f.model !== 'sample' ? fmt('AI model: {m}.', { m: f.model }) : ''}
       </p>
     </Page>
   )

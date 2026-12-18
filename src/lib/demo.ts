@@ -146,6 +146,31 @@ export const demoBackend: Backend = {
     const p = read<Profile | null>(K.profile, null)
     if (p) write(K.profile, { ...p, consent_at: new Date().toISOString() })
   },
+  async setAvatar(image) {
+    // Demo: keep the photo inside the browser as a data URL.
+    const dataUrl = await new Promise<string>((res) => {
+      const r = new FileReader()
+      r.onload = () => res(String(r.result))
+      r.readAsDataURL(image)
+    })
+    const p = read<Profile | null>(K.profile, null)
+    if (p) write(K.profile, { ...p, avatar_path: dataUrl })
+    emit()
+  },
+  async removeAvatar() {
+    const p = read<Profile | null>(K.profile, null)
+    if (p) write(K.profile, { ...p, avatar_path: null })
+    emit()
+  },
+  async avatarUrl(path) {
+    return path
+  },
+  async translateEvaluation(id) {
+    // Demo reports are samples; nothing to translate.
+    const ev = read<Evaluation[]>(K.evals, []).find((e) => e.id === id)
+    if (!ev) throw new Error('Not found')
+    return ev
+  },
   async deleteAccount() {
     Object.values(K).forEach((k) => localStorage.removeItem(k))
     emit()

@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Sun,
   Timer,
-  UserRound,
   X,
 } from 'lucide-react'
 import { LANGS, useI18n } from '../i18n'
@@ -22,6 +21,7 @@ import { useAuth } from '../context/auth'
 import { backend } from '../lib/backend'
 import { REQUESTS_CHANGED } from '../lib/events'
 import { Logo } from './Logo'
+import { Avatar } from './Avatar'
 
 export const ROBOT_GAME_URL = 'https://aminowm.github.io/Zhezguys.LQR/'
 export const INSTAGRAM_URL = 'https://www.instagram.com/first.zhezguys/'
@@ -201,7 +201,7 @@ function SideNav({ inDrawer = false }: { inDrawer?: boolean }) {
         {profile ? (
           <div className="flex items-center gap-1">
             <NavLink to="/profile" className={({ isActive }) => `${itemCls(isActive)} min-w-0 flex-1`}>
-              <UserRound size={18} className="shrink-0 opacity-80" />
+              <Avatar path={profile.avatar_path} name={profile.team_name || profile.email} size={30} />
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{profile.team_name || profile.email}</span>
                 <span className="block truncate text-[12px] font-normal text-muted">{profile.email}</span>
@@ -291,9 +291,12 @@ function Footer() {
     <footer className="no-print mt-20 border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
         <Logo size={40} />
-        <div className="min-w-0">
-          <p className="text-sm text-muted">{t.app.footer}</p>
-          <Link to="/privacy" className="mt-1 inline-block text-[13px] text-muted underline underline-offset-2 hover:text-fg">{t.app.privacy}</Link>
+        <div className="min-w-0 max-w-[68ch]">
+          <p className="text-[12px] leading-snug text-muted/80">{t.app.legal}</p>
+          <p className="mt-1.5 text-[12px] text-muted/80">
+            © 2026 ZHEZGUYS
+            <Link to="/privacy" className="ml-3 underline underline-offset-2 hover:text-fg">{t.app.privacy}</Link>
+          </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 sm:ml-auto">
           <a href={INSTAGRAM_URL} target="_blank" rel="noopener" aria-label={t.app.instagram}

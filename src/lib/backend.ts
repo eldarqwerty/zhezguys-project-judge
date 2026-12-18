@@ -7,6 +7,7 @@ import type {
   ForumCategory,
   ForumReply,
   ForumTopic,
+  Lang,
   MediaFile,
   Profile,
   PubComment,
@@ -39,6 +40,13 @@ export interface Backend {
   recordConsent(): Promise<void>
   /** Deletes the account, its files and everything linked to it. Cannot be undone. */
   deleteAccount(): Promise<void>
+  /** Saves a square JPEG as the profile photo, replacing the previous one */
+  setAvatar(image: Blob): Promise<void>
+  removeAvatar(): Promise<void>
+  /** Viewable URL for a profile photo path (cached) */
+  avatarUrl(path: string): Promise<string>
+  /** Translates the report texts into `language` once and stores the translation */
+  translateEvaluation(id: string, language: Lang): Promise<Evaluation>
   uploadFile(file: File, kind: UploadedFile['kind']): Promise<UploadedFile>
   evaluate(req: EvaluateRequest): Promise<Evaluation>
   listMyEvaluations(): Promise<EvaluationListItem[]>
@@ -80,6 +88,9 @@ export interface Backend {
 
 export type MediaBucket = 'comment-media' | 'forum-media'
 
+// Signed avatar URLs live an hour; keep them for the session instead of asking again on every render.
+const avatarCache = new Map<string, string>()
+
 const mediaKind = (f: File): MediaFile['kind'] => (f.type.startsWith('video/') ? 'video' : 'image')
 
 const LIST_COLUMNS =
@@ -88,6 +99,7 @@ const LIST_COLUMNS =
 export const BUCKET = 'project-uploads'
 export const MEDIA_BUCKET = 'comment-media'
 export const FORUM_BUCKET = 'forum-media'
+export const AVATAR_BUCKET = 'avatars'
 
 function safeName(name: string) {
   const dot = name.lastIndexOf('.')
@@ -169,7 +181,7 @@ function supabaseBackend(sb: SupabaseClient): Backend {
         email,
         password,
         // consent_at: the sign-up form only submits after the privacy checkbox is ticked
-        options: { data: { ...fields, consent_at: new Date().toISOString() }, emailRedirectTo: window.location.origin + window.location.pathname },
+        options: { data: { ...fields, consent_at: new Date().toISOString() }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
       })
       if (error) throw error
       return !data.session
@@ -178,7 +190,7 @@ function supabaseBackend(sb: SupabaseClient): Backend {
     async signInWithGoogle() {
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin + window.location.pathname },
+        options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
       })
       if (error) throw error
     },
@@ -198,6 +210,47 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       if (error) throw error
     },
 
+    async setAvatar(image) {
+      const id = await uid()
+      const { data: prev } = await sb.from('profiles').select('avatar_path').eq('id', id).maybeSingle()
+      const path = `${id}/${crypto.randomUUID()}.jpg`
+      const { error } = await sb.storage.from(AVATAR_BUCKET).upload(path, image, { contentType: 'image/jpeg', upsert: false })
+      if (error) throw error
+      const { error: e2 } = await sb.from('profiles').update({ avatar_path: path }).eq('id', id)
+      if (e2) {
+        await sb.storage.from(AVATAR_BUCKET).remove([path])
+        throw e2
+      }
+      if (prev?.avatar_path) await sb.storage.from(AVATAR_BUCKET).remove([prev.avatar_path])
+    },
+
+    async removeAvatar() {
+      const id = await uid()
+      const { data: prev } = await sb.from('profiles').select('avatar_path').eq('id', id).maybeSingle()
+      const { error } = await sb.from('profiles').update({ avatar_path: null }).eq('id', id)
+      if (error) throw error
+      if (prev?.avatar_path) await sb.storage.from(AVATAR_BUCKET).remove([prev.avatar_path])
+    },
+
+    async avatarUrl(path) {
+      const cached = avatarCache.get(path)
+      if (cached) return cached
+      const { data, error } = await sb.storage.from(AVATAR_BUCKET).createSignedUrl(path, 60 * 60)
+      if (error) throw error
+      avatarCache.set(path, data.signedUrl)
+      return data.signedUrl
+    },
+
+    async translateEvaluation(id, language) {
+      const { data, error } = await sb.functions.invoke('evaluate-project', { body: { action: 'translate', evaluation_id: id, language } })
+      if (error) {
+        const ctx = (error as { context?: Response }).context
+        const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null
+        throw new Error(body?.error ?? error.message)
+      }
+      return data as Evaluation
+    },
+
     async deleteAccount() {
       const id = await uid()
       // Files go first, through the Storage API (the database does not delete storage files).
@@ -207,6 +260,7 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       }
       await clearFolder(BUCKET)
       await clearFolder(FORUM_BUCKET)
+      await clearFolder(AVATAR_BUCKET)
       const { data: mine } = await sb.from('publication_comments').select('attachments').eq('author_id', id)
       const media = (mine ?? []).flatMap((c) => ((c.attachments ?? []) as MediaFile[]).map((a) => a.path))
       if (media.length) await sb.storage.from(MEDIA_BUCKET).remove(media)

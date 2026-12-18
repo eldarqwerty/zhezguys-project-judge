@@ -69,7 +69,8 @@ npm run dev
 3. Затем так же выполните [`supabase/migrations/0002_library.sql`](supabase/migrations/0002_library.sql) — таблицы и правила доступа Библиотеки,
    [`supabase/migrations/0003_discussion_media.sql`](supabase/migrations/0003_discussion_media.sql) — ответы и фото/видео в обсуждении,
    [`supabase/migrations/0004_forum.sql`](supabase/migrations/0004_forum.sql) — форум,
-   и [`supabase/migrations/0005_privacy_and_limits.sql`](supabase/migrations/0005_privacy_and_limits.sql) — удаление аккаунта и лимиты на заявки и комментарии.
+   [`supabase/migrations/0005_privacy_and_limits.sql`](supabase/migrations/0005_privacy_and_limits.sql) — удаление аккаунта и лимиты на заявки и комментарии,
+   и [`supabase/migrations/0006_avatars_and_repeat.sql`](supabase/migrations/0006_avatars_and_repeat.sql) — фото профиля и повтор одинаковых проверок.
 4. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
    (например `http://localhost:5173` и `https://<user>.github.io/<repo>/`).
 5. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
@@ -134,11 +135,22 @@ update public.profiles set is_admin = true where email = 'you@example.com';
 
 ## Деплой
 
-`vite.config.ts` использует `base: './'`, поэтому одна и та же сборка работает в корне домена и в подпапке.
+Адреса «чистые» (`/forum`, `/result/…`), старые ссылки вида `/#/forum` автоматически открываются по-новому.
 
-- **GitHub Pages** — готовый workflow `.github/workflows/deploy-pages.yml`. В репозитории: *Settings → Pages → Source: GitHub Actions*,
-  *Settings → Secrets → Actions*: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Каждый push в `main` публикует сайт.
-- **Vercel / Netlify** — импортируйте репозиторий, build command `npm run build`, output `dist`, добавьте те же `VITE_` переменные.
+### Vercel (рекомендуется)
+
+1. [vercel.com](https://vercel.com) → войти через GitHub → **Add New → Project** → выбрать этот репозиторий → **Import**.
+2. Framework определится как **Vite**. В **Environment Variables** добавить `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY` → **Deploy**.
+3. В Supabase → **Authentication → URL Configuration**: Site URL = адрес Vercel, в Redirect URLs добавить его же.
+
+`vercel.json` уже настраивает чистые адреса и защитные заголовки (запрет встраивания в чужие сайты, HSTS,
+доступ к камере только для этого сайта). Адрес для превью ссылок берётся из Vercel автоматически;
+для своего домена задайте `VITE_SITE_URL`.
+
+### GitHub Pages
+
+Workflow `.github/workflows/deploy-pages.yml` собирает сайт с путём `/<repo>/` и копирует `index.html` в `404.html`,
+чтобы чистые адреса открывались после обновления страницы. Секреты: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 
 ## Структура
 
@@ -157,6 +169,7 @@ supabase/
   migrations/0003_discussion_media.sql  ответы в обсуждении, бакет comment-media для фото и видео
   migrations/0004_forum.sql         форум: темы, ответы, лучший ответ, модерация, бакет forum-media
   migrations/0005_privacy_and_limits.sql  delete_my_account(), лимиты на заявки и комментарии
+  migrations/0006_avatars_and_repeat.sql  фото профиля (бакет avatars), input_hash для одинаковых материалов
   functions/evaluate-project/       Edge Function: Gemini + правила оценки
     index.ts                        один файл: промпт судьи, JSON-схема, вызов Gemini, правила
 public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)
@@ -166,6 +179,15 @@ public/logo.png                     логотип ZHEZGUYS (logo-full.png — �
 
 Описание сезона для ИИ лежит в `SEASON_BRIEF` в `supabase/functions/evaluate-project/index.ts`.
 После правки задеплойте функцию заново (CLI или вставкой файла в редактор Supabase).
+
+## Повторяемость оценки
+
+Если та же команда отправляет **точно те же** материалы (текст, файлы, язык), функция возвращает прежний отчёт,
+не обращаясь к ИИ и не расходуя лимит. Для новых материалов ИИ работает с `temperature: 0` и фиксированным `seed`,
+поэтому разброс минимален, но при изменённом тексте баллы могут отличаться — как и у живых судей.
+
+Отчёт пишется на языке интерфейса в момент проверки. Кнопка «Перевести» в отчёте переводит тексты на текущий язык
+один раз и сохраняет перевод; баллы не меняются.
 
 ## Безопасность
 

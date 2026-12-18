@@ -6,6 +6,7 @@ import { backend, type ProfileFields } from '../lib/backend'
 import { Page } from '../components/Layout'
 import { ProfileFieldsForm, emptyProfileFields } from '../components/ProfileFieldsForm'
 import { ConsentCheckbox } from '../components/Consent'
+import { AvatarEditor } from '../components/AvatarEditor'
 import { Trash2 } from 'lucide-react'
 
 export function ProfilePage() {
@@ -55,6 +56,11 @@ export function ProfilePage() {
     <Page className="max-w-xl">
       <h1 className="display text-[40px]">{incomplete ? t.profile.completeTitle : t.profile.title}</h1>
       <p className="mt-2 text-muted">{incomplete ? t.profile.completeText : profile?.email}</p>
+      {profile && !incomplete && (
+        <div className="mt-8 border-b border-line pb-8">
+          <AvatarEditor path={profile.avatar_path} name={profile.team_name || profile.email} onChanged={refresh} />
+        </div>
+      )}
       <form onSubmit={save} className="mt-8 space-y-5">
         <ProfileFieldsForm value={fields} onChange={setFields} />
         {incomplete && <ConsentCheckbox checked={consent} onChange={setConsent} />}
