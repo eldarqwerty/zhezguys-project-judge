@@ -7,7 +7,8 @@ import { backend } from '../lib/backend'
 import type { ForumReply, ForumTopic, TopicModeration } from '../lib/types'
 import { Page, Spinner } from '../components/Layout'
 import { Composer, Media } from '../components/Comments'
-import { CATEGORY_COLOR, timeAgo } from './Forum'
+import { CATEGORY_COLOR, timeAgo, useAuthorAvatars } from './Forum'
+import { Avatar } from '../components/Avatar'
 import { useNewIds } from '../components/Motion'
 
 export function TopicPage() {
@@ -22,6 +23,7 @@ export function TopicPage() {
   const [error, setError] = useState('')
 
   const { isNew, track } = useNewIds()
+  const avatars = useAuthorAvatars([...(topic ? [topic.author_id] : []), ...replies.map((r) => r.author_id)])
 
   const load = useCallback(async () => {
     if (!id) return
@@ -79,7 +81,10 @@ export function TopicPage() {
           {topic.is_hidden && <span className="text-signal">{F.hidden}</span>}
         </div>
         <h1 className="display mt-2 text-[34px] leading-tight sm:text-[42px]">{topic.title}</h1>
-        <div className="mt-2"><Meta team={topic.author_team} name={topic.author_name} city={topic.author_city} at={topic.created_at} /></div>
+        <div className="mt-3 flex items-center gap-3">
+          <Avatar path={avatars[topic.author_id]} name={topic.author_team || topic.author_name} size={40} />
+          <Meta team={topic.author_team} name={topic.author_name} city={topic.author_city} at={topic.created_at} />
+        </div>
         {topic.body && <p className="mt-4 max-w-[70ch] whitespace-pre-line text-[17px] leading-relaxed">{topic.body}</p>}
         <Media items={topic.attachments} urls={urls} />
 
@@ -117,7 +122,9 @@ export function TopicPage() {
           {sorted.map((r) => {
             const best = r.id === topic.accepted_reply_id
             return (
-              <li key={r.id} className={`border-l-[3px] pl-3 ${best ? 'border-glow' : r.author_id === topic.author_id ? 'border-royal dark:border-l3' : 'border-line'} ${isNew(r.id) ? 'appear' : ''}`}>
+              <li key={r.id} className={`flex gap-3 ${isNew(r.id) ? 'appear' : ''}`}>
+                <Avatar path={avatars[r.author_id]} name={r.author_team || r.author_name} size={40} className="mt-0.5" />
+                <div className={`min-w-0 flex-1 border-l-[3px] pl-3 ${best ? 'border-glow' : r.author_id === topic.author_id ? 'border-royal dark:border-l3' : 'border-line'}`}>
                 {best && <p className="mb-1 flex items-center gap-1 text-[13px] font-bold text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={14} />{F.best}</p>}
                 <Meta team={r.author_team} name={r.author_name} city={r.author_city} at={r.created_at} />
                 {r.body && <p className="mt-1 max-w-[70ch] whitespace-pre-line">{r.body}</p>}
@@ -131,6 +138,7 @@ export function TopicPage() {
                   {(r.author_id === profile?.id || isAdmin) && (
                     <button onClick={() => act(() => backend.deleteReply(r))} className="text-muted hover:text-signal">{t.library.delete}</button>
                   )}
+                </div>
                 </div>
               </li>
             )

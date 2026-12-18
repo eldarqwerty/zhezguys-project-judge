@@ -7,12 +7,26 @@ import { useAuth } from '../context/auth'
 import type { ForumCategory, ForumTopic, Lang } from '../lib/types'
 import { Page, SkeletonList } from '../components/Layout'
 import { Composer } from '../components/Comments'
+import { Avatar } from '../components/Avatar'
 
 export const CATEGORY_COLOR: Record<ForumCategory, string> = {
   innovation: 'text-rubric dark:text-l3',
   robot: 'text-royal dark:text-l2',
   core_values: 'text-emerald-700 dark:text-emerald-300',
   other: 'text-muted',
+}
+
+/** Avatar paths of the given authors; a failed lookup just leaves the initials. */
+export function useAuthorAvatars(ids: string[]) {
+  const key = [...new Set(ids)].sort().join(',')
+  const [map, setMap] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!key) return
+    let alive = true
+    backend.authorAvatars(key.split(',')).then((m) => alive && setMap(m)).catch(() => {})
+    return () => { alive = false }
+  }, [key])
+  return map
 }
 
 /** "5 hours ago" in the interface language */
@@ -94,6 +108,7 @@ export function ForumPage() {
       (cat === 'all' || x.category === cat) &&
       (!needle || [x.title, x.body, x.author_team].some((v) => v.toLowerCase().includes(needle))))
   }, [topics, cat, q])
+  const avatars = useAuthorAvatars((topics ?? []).map((x) => x.author_id))
 
   return (
     <Page className="max-w-4xl">
@@ -127,7 +142,8 @@ export function ForumPage() {
         <ul className="mt-4 divide-y divide-line border-y border-line">
           {shown.map((x) => (
             <li key={x.id} className={`flex items-center gap-2 ${x.is_hidden ? 'opacity-60' : ''}`}>
-              <Link to={`/forum/${x.id}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] gap-x-6 py-5 hover:bg-surface sm:px-2">
+              <Link to={`/forum/${x.id}`} className="grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-start gap-x-4 py-5 hover:bg-surface sm:gap-x-5 sm:px-2">
+                <Avatar path={avatars[x.author_id]} name={x.author_team || x.author_name} size={44} className="mt-0.5" />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-semibold">
                     <span className={CATEGORY_COLOR[x.category]}>{F.categories[x.category]}</span>

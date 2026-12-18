@@ -165,6 +165,11 @@ export const demoBackend: Backend = {
   async avatarUrl(path) {
     return path
   },
+  async authorAvatars(ids) {
+    // Demo: only your own photo is known.
+    const p = read<Profile | null>(K.profile, null)
+    return p?.avatar_path && ids.includes(p.id) ? { [p.id]: p.avatar_path } : {}
+  },
   async translateEvaluation(id) {
     // Demo reports are samples; nothing to translate.
     const ev = read<Evaluation[]>(K.evals, []).find((e) => e.id === id)

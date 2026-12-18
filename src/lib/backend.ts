@@ -45,6 +45,8 @@ export interface Backend {
   removeAvatar(): Promise<void>
   /** Viewable URL for a profile photo path (cached) */
   avatarUrl(path: string): Promise<string>
+  /** Avatar paths of other users (forum authors), keyed by user id */
+  authorAvatars(ids: string[]): Promise<Record<string, string>>
   /** Translates the report texts into `language` once and stores the translation */
   translateEvaluation(id: string, language: Lang): Promise<Evaluation>
   uploadFile(file: File, kind: UploadedFile['kind']): Promise<UploadedFile>
@@ -239,6 +241,14 @@ function supabaseBackend(sb: SupabaseClient): Backend {
       if (error) throw error
       avatarCache.set(path, data.signedUrl)
       return data.signedUrl
+    },
+
+    async authorAvatars(ids) {
+      const unique = [...new Set(ids)].slice(0, 200)
+      if (!unique.length) return {}
+      const { data, error } = await sb.rpc('author_avatars', { ids: unique })
+      if (error) throw error
+      return Object.fromEntries(((data ?? []) as { id: string; avatar_path: string }[]).map((r) => [r.id, r.avatar_path]))
     },
 
     async translateEvaluation(id, language) {

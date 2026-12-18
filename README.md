@@ -70,7 +70,8 @@ npm run dev
    [`supabase/migrations/0003_discussion_media.sql`](supabase/migrations/0003_discussion_media.sql) — ответы и фото/видео в обсуждении,
    [`supabase/migrations/0004_forum.sql`](supabase/migrations/0004_forum.sql) — форум,
    [`supabase/migrations/0005_privacy_and_limits.sql`](supabase/migrations/0005_privacy_and_limits.sql) — удаление аккаунта и лимиты на заявки и комментарии,
-   и [`supabase/migrations/0006_avatars_and_repeat.sql`](supabase/migrations/0006_avatars_and_repeat.sql) — фото профиля и повтор одинаковых проверок.
+   и [`supabase/migrations/0006_avatars_and_repeat.sql`](supabase/migrations/0006_avatars_and_repeat.sql) — фото профиля и повтор одинаковых проверок,
+   затем [`supabase/migrations/0007_forum_avatars.sql`](supabase/migrations/0007_forum_avatars.sql) — аватарки авторов в форуме.
 4. **Authentication → URL Configuration**: в *Site URL* и *Redirect URLs* добавьте адрес сайта
    (например `http://localhost:5173` и `https://<user>.github.io/<repo>/`).
 5. Если не нужно подтверждение email — **Authentication → Providers → Email** → выключите *Confirm email*.
@@ -170,6 +171,7 @@ supabase/
   migrations/0004_forum.sql         форум: темы, ответы, лучший ответ, модерация, бакет forum-media
   migrations/0005_privacy_and_limits.sql  delete_my_account(), лимиты на заявки и комментарии
   migrations/0006_avatars_and_repeat.sql  фото профиля (бакет avatars), input_hash для одинаковых материалов
+  migrations/0007_forum_avatars.sql       аватарки авторов в форуме (только путь к фото, профили остаются закрытыми)
   functions/evaluate-project/       Edge Function: Gemini + правила оценки
     index.ts                        один файл: промпт судьи, JSON-схема, вызов Gemini, правила
 public/logo.png                     логотип ZHEZGUYS (logo-full.png — оригинал)
