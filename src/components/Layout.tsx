@@ -23,7 +23,7 @@ import { REQUESTS_CHANGED } from '../lib/events'
 import { Logo } from './Logo'
 import { Avatar } from './Avatar'
 
-export const ROBOT_GAME_URL = 'https://aminowm.github.io/Zhezguys.LQR/'
+export const ROBOT_GAME_URL = 'https://aminowm.github.io/Zhezguys.LQR2.0/'
 export const INSTAGRAM_URL = 'https://www.instagram.com/first.zhezguys/'
 
 /** Simple camera glyph (lucide no longer ships brand icons). */
