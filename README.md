@@ -5,7 +5,7 @@
 оценивает проект по официальной рубрике из 10 строк, проверяет тему сезона и даёт план улучшений.
 
 Created & Maintained by Team **ZHEZGUYS** • FLLC Robotics Kazakhstan.
-Второй проект команды: [Robot Game Scorer](https://aminowm.github.io/Zhezguys.LQR/).
+Второй проект команды: [Robot Game Scorer](https://aminowm.github.io/Zhezguys.LQR2.0/).
 
 ## Что умеет
 
